@@ -15,7 +15,7 @@
 <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&family=Courier+Prime:wght@400;700&family=Mrs+Saint+Delafield&display=swap" rel="stylesheet">
 <style>
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
-:root{--paper:#f3ede2;--card:#fbf8f2;--ink:#1c1a17;--blue:#1f3fd1;--rose:#e8a3b3;--pink:#c63a2e;--red:#c63a2e;--mute:#8d857a;--line:rgba(28,26,23,.13);
+:root{--paper:#f3ede2;--card:#fbf8f2;--ink:#1c1a17;--blue:#1f3fd1;--rose:#f28fb0;--pink:#ff3d8b;--red:#ef2b22;--hot:#ff3d8b;--aqua:#3fcfbf;--yellow:#f3e94b;--plum:#5e1f45;--duo:#e8578a;--mute:#8d857a;--line:rgba(28,26,23,.13);
 --safe-b:env(safe-area-inset-bottom,0px);--safe-t:env(safe-area-inset-top,0px)}
 html,body{height:100%;background:var(--paper)}
 body{font-family:'DM Sans',system-ui,sans-serif;color:var(--ink);overflow:hidden;
@@ -79,7 +79,7 @@ function defaults(){return{
   {id:uid(),name:"2L de água",detail:"",freq:"daily",target:7},
   {id:uid(),name:"Estudo ANPAD",detail:"1h",freq:"weekly",target:5},
   {id:uid(),name:"Dormir até 23h",detail:"",freq:"daily",target:7},
-  {id:uid(),name:"Terapia",detail:"",freq:"weekly",target:1}],
+  {id:uid(),name:"Terapia",detail:"",freq:"days",days:[3],target:1}],
  log:{},
  camps:[
   {id:uid(),title:"Voltar pro ritmo",months:"jan–mar",milestones:[{id:uid(),t:"Consulta com nutricionista",d:false},{id:uid(),t:"Decidir de vez o mestrado",d:false},{id:uid(),t:"Treinar 4x/semana por 4 semanas seguidas",d:false}]},
@@ -92,9 +92,12 @@ function defaults(){return{
   {id:"weight",name:"Peso",unit:"kg",kind:"last",goal:null,entries:[]},
   {id:"waist",name:"Cintura",unit:"cm",kind:"last",goal:null,entries:[]},
   {id:"hip",name:"Quadril",unit:"cm",kind:"last",goal:null,entries:[]}],
- outfit:{name:"Roupa-teste",history:[]}
+ outfit:{name:"Roupa-teste",history:[]},
+ gym:defaultGym()
 }}
+function defaultGym(){return[{id:uid(),name:"Leg press",entries:[]},{id:uid(),name:"Cadeira extensora",entries:[]},{id:uid(),name:"Puxada alta",entries:[]},{id:uid(),name:"Supino",entries:[]}]}
 let S;try{S=JSON.parse(localStorage.getItem(KEY))||defaults()}catch(e){S=defaults()}
+if(!S.gym)S.gym=defaultGym();S.habits.forEach(h=>{if(h.freq==="days"&&!h.days)h.days=[];});
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast("Sem espaço: tente uma foto menor")}};
 
 /* ================= datas ================= */
@@ -103,6 +106,7 @@ const ds=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
 const today=()=>{const d=new Date();d.setHours(0,0,0,0);return d};
 const parse=s=>{const[a,b,c]=s.split("-").map(Number);return new Date(a,b-1,c)};
 const weekStart=d=>{const x=new Date(d);const k=(x.getDay()+6)%7;x.setDate(x.getDate()-k);return x};
+const daysLabel=a=>(a||[]).slice().sort((x,y)=>((x+6)%7)-((y+6)%7)).map(i=>DOW[i]).join(", ");
 const DOW=["dom","seg","ter","qua","qui","sex","sáb"],MON=["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"];
 const dayIndex=d=>Math.floor((d-START)/864e5)+1; // 1..365
 const fmtMoney=v=>v>=1000?(v/1000).toLocaleString("pt-BR",{maximumFractionDigits:1})+"k":v.toLocaleString("pt-BR");
@@ -152,7 +156,9 @@ function chromeStar(size,rot=0,style=""){const id="c"+uid();return `<svg class='
 function zebraPat(bg="#efe9dc",fg="#171512"){let s=`<svg xmlns='http://www.w3.org/2000/svg' width='300' height='300'><defs><filter id='f'><feTurbulence type='fractalNoise' baseFrequency='0.016 0.04' numOctaves='2' seed='4'/><feDisplacementMap in='SourceGraphic' scale='50'/></filter></defs><rect width='300' height='300' fill='${bg}'/><g filter='url(#f)'>`;for(let y=-30;y<330;y+=20)s+=`<path d='M-60 ${y} Q75 ${y-10} 210 ${y+12} T480 ${y}' stroke='${fg}' stroke-width='${5+R()*7}' fill='none' stroke-linecap='round'/>`;return svgUrl(s+"</g></svg>")}
 function stripePat(cols){let s=`<svg xmlns='http://www.w3.org/2000/svg' width='300' height='60'><defs><filter id='f'><feTurbulence baseFrequency='0.03 0.5' numOctaves='2' seed='2'/><feDisplacementMap in='SourceGraphic' scale='4'/></filter></defs><g filter='url(#f)'>`;let x=-4;while(x<304){const w=3+R()*10;s+=`<rect x='${x}' y='-5' width='${w+1}' height='70' fill='${cols[Math.floor(R()*cols.length)]}'/>`;x+=w}return svgUrl(s+"</g></svg>")}
 function dotPat(bg,fg){let s=`<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><rect width='160' height='160' fill='${bg}'/>`;for(let i=0;i<70;i++){const x=R()*160,y=R()*160;s+=`<ellipse cx='${x}' cy='${y}' rx='${2.4+R()*2.4}' ry='${1.9+R()*1.9}' fill='${fg}' transform='rotate(${R()*180} ${x} ${y})'/>`}return svgUrl(s+"</svg>")}
-const ZEBRA=zebraPat(),STRIPES=stripePat(["#c63a2e","#f1ece2","#1f3fd1","#e7a83a","#2e6b45","#e8a3b3"]),DOTS=dotPat("#f4ecdc","#161616");
+function mosaicPat(){let s=`<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><rect width='160' height='160' fill='#3a1830'/>`;const cols=["#7a2a5c","#9b3f74","#5e1f45","#b98ab8","#d7b36a","#8e5aa8","#c96a8f","#a7c4e0","#6b2a4f"];for(let y=0;y<160;y+=10)for(let x=0;x<160;x+=10){const c=cols[Math.floor(R()*cols.length)];s+=`<rect x='${x+1}' y='${y+1}' width='8.4' height='8.4' rx='1.4' fill='${c}'/><rect x='${x+1.8}' y='${y+1.8}' width='3.5' height='2' rx='1' fill='white' opacity='${(R()*.35).toFixed(2)}'/>`}return svgUrl(s+"</svg>")}
+const MOSAIC=mosaicPat();
+const ZEBRA=zebraPat(),STRIPES=stripePat(["#ef2b22","#f1ece2","#1f3fd1","#e7a83a","#2e6b45","#e8a3b3"]),DOTS=dotPat("#f4ecdc","#161616");
 
 /* ================= ui helpers ================= */
 const $=s=>document.querySelector(s);
@@ -174,14 +180,14 @@ function render(){nav();({capa,hoje,montanha,registros,ajustes})[tab]();requestA
 function headerLine(){const t=today();const di=dayIndex(t);return t<START?`faltam ${Math.ceil((START-t)/864e5)} dias pra largada`:`dia ${di} / 365`}
 
 function capa(){const t=today();const pre=t<START;const q=quote();
- const photo=S.photo?`background:url(${S.photo}) center/cover`:`background:${DOTS} 0 0/120px`;
+ const photo=S.photo?`background:url(${S.photo}) center/cover`:`background:radial-gradient(circle at 35% 35%,#f7b6cb,#e8578a 60%,#b8325f)`;
  $("#view").innerHTML=`
  <div style="margin:-18px -20px 0;height:34px;background:${STRIPES} 0 0/300px 100%"></div>
  <div class="eyebrow" style="display:flex;justify-content:space-between;margin-top:14px"><span>vol. ${YEAR}</span><span>${headerLine()}</span></div>
  <div style="position:relative;height:330px;margin-top:10px">
   <div style="position:absolute;left:46%;top:22px;width:44%;padding:8px 8px 30px;background:#fbf8f2;transform:rotate(7deg);box-shadow:0 6px 14px rgba(0,0,0,.18)" id="polaroid">
    <div style="aspect-ratio:1/1.05;${photo};filter:${S.photo?'grayscale(1) contrast(1.05)':'none'};position:relative">
-    ${S.photo?`<div style="position:absolute;inset:0;background:#e05a85;mix-blend-mode:screen;opacity:.85"></div><div style="position:absolute;inset:0;background:#d23f70;mix-blend-mode:multiply;opacity:.35"></div>`:`<div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;font:400 11px 'Courier Prime';background:rgba(251,248,242,.7)">toque pra<br>pôr sua foto</div>`}
+    ${S.photo?`<div style="position:absolute;inset:0;background:var(--duo);mix-blend-mode:screen;opacity:.9"></div><div style="position:absolute;inset:0;background:#d23f70;mix-blend-mode:multiply;opacity:.35"></div>`:`<div style="position:absolute;inset:0;display:flex;align-items:flex-end;justify-content:flex-end;text-align:right;padding:8px;font:700 10.5px/1.3 'Courier Prime';color:#fff6e8">toque pra pôr<br>sua foto ✦</div>`}
    </div>
    <div class="script" style="font-size:22px;text-align:center;margin-top:6px">${esc(S.photoCaption||"eu & as meninas")}</div>
    <div style="position:absolute;top:-10px;left:36%;width:34%;height:20px;background:rgba(240,228,200,.8);transform:rotate(-4deg)"></div>
@@ -196,13 +202,13 @@ function capa(){const t=today();const pre=t<START;const q=quote();
   ${chromeStar(48,12,"left:52%;top:268px")}${chromeStar(32,-18,"left:84%;top:4px")}
  </div>
  <div style="text-align:center;margin-top:18px">
-  <div class="script" style="font-size:40px;color:var(--red)">${esc(q.t.length<40?q.t:"praying for courage")}</div>
+  <div class="script" style="font-size:40px;color:#14a596">${esc(q.t.length<40?q.t:"praying for courage")}</div>
   <div class="eyebrow" style="margin-top:6px">${q.t.length<40?"frase do dia · "+q.l:"coragem > perfeição"}</div>
  </div>
  <div style="display:flex;gap:10px;margin-top:22px">
-  <div class="card" style="flex:1;text-align:center;padding:12px"><div class="serif" style="font-size:30px">${goodDays()}</div><div class="eyebrow" style="margin-top:4px">dias bons</div></div>
-  <div class="card" style="flex:1;text-align:center;padding:12px"><div class="serif" style="font-size:30px">${pre?1:curCamp()+1}<span style="color:var(--mute)">/4</span></div><div class="eyebrow" style="margin-top:4px">acampamento</div></div>
-  <div class="card" style="flex:1;text-align:center;padding:12px;background:${ZEBRA} center/200px"><div style="background:var(--card);border-radius:10px;padding:4px 0"><div class="serif" style="font-size:30px">${fmtMoney(msum("money"))}</div><div class="eyebrow" style="margin-top:4px">caixinha</div></div></div>
+  <div class="card" style="flex:1;text-align:center;padding:12px;background:var(--hot)"><div class="serif" style="font-size:30px;color:var(--yellow)">${goodDays()}</div><div class="eyebrow" style="margin-top:4px;color:#fff6e8">dias bons</div></div>
+  <div class="card" style="flex:1;text-align:center;padding:12px;background:var(--aqua)"><div class="serif" style="font-size:30px;color:#10302c">${pre?1:curCamp()+1}<span style="opacity:.5">/4</span></div><div class="eyebrow" style="margin-top:4px;color:#10302c">acampamento</div></div>
+  <div class="card" style="flex:1;text-align:center;padding:12px;background:${MOSAIC} 0 0/120px"><div style="background:var(--card);border-radius:10px;padding:4px 0"><div class="serif" style="font-size:30px">${fmtMoney(msum("money"))}</div><div class="eyebrow" style="margin-top:4px">caixinha</div></div></div>
  </div>
  <button class="btn" style="margin-top:18px" id="goHoje"><span>abrir o dia de hoje</span><span class="serif" style="font-size:22px">→</span></button>`;
  $("#goHoje").onclick=()=>go("hoje");$("#polaroid").onclick=()=>pickPhoto();
@@ -214,15 +220,23 @@ let viewDate=null;
 function hoje(){const d=viewDate||today();const k=ds(d);const l=S.log[k]||{};const n=doneCount(k);const isToday=k===ds(today());
  const q=quote();const money=msum("money"),goal=(S.metrics.find(m=>m.id==="money")||{}).goal||1;
  const treino=S.habits.find(h=>/treino/i.test(h.name));
+ const wd=d.getDay();const fixed=S.habits.filter(h=>h.freq==="daily"||(h.freq==="days"&&(h.days||[]).includes(wd))),flex=S.habits.filter(h=>h.freq==="weekly");
+ const shown=fixed.length+flex.length;
  $("#view").innerHTML=`
  <div class="eyebrow" style="display:flex;justify-content:space-between"><span id="prevD">‹ ${DOW[d.getDay()]} · ${d.getDate()} ${MON[d.getMonth()]}</span><span>${isToday?headerLine():`<span id="backT" style="color:var(--blue)">voltar pra hoje ›</span>`}</span></div>
  <div style="display:flex;align-items:baseline;justify-content:space-between;margin-top:2px">
   <span class="script" style="font-size:66px;color:var(--blue)">${isToday?"hoje":"esse dia"}</span>
-  <span class="serif" style="font-size:32px">${n}<span style="color:var(--mute)">/${S.habits.length}</span></span>
+  <span class="serif" style="font-size:32px">${n}<span style="color:var(--mute)">/${shown}</span></span>
  </div>
  <div class="lace" data-lace="#f7f0e2" style="margin:6px -8px 0;padding:46px 48px 40px">
-  <div class="in" id="habits">${S.habits.map(h=>{const on=!!l[h.id];let det=h.detail||"";if(h.freq==="weekly")det=`${weekCount(h,d)}/${h.target} sem`+(h.detail?` · ${h.detail}`:"");
-   return `<div class="row ${on?'done':''}" data-h="${h.id}"><span class="ck ${on?'on':''}"></span><span class="l">${esc(h.name)}</span><small>${esc(det)}</small></div>`}).join("")||`<div class="small">Sem hábitos ainda. Crie em ajustes.</div>`}</div>
+  <div class="in" id="habits">
+   ${fixed.length?`<div class="eyebrow" style="margin-bottom:2px">pra hoje</div>`+fixed.map(h=>{const on=!!l[h.id];const det=h.freq==="days"?(h.detail?h.detail+" · ":"")+daysLabel(h.days):(h.detail||"");
+    return `<div class="row ${on?'done':''}" data-h="${h.id}"><span class="ck ${on?'on':''}"></span><span class="l">${esc(h.name)}</span><small>${esc(det)}</small></div>`}).join(""):""}
+   ${flex.length?`<div class="eyebrow" style="margin:${fixed.length?14:0}px 0 2px">na semana · quando der</div>`+flex.map(h=>{const on=!!l[h.id];const wc=weekCount(h,d);const met=wc>=h.target&&!on;
+    const dots=Array.from({length:h.target},(_,i)=>`<i style="display:inline-block;width:7px;height:7px;border-radius:50%;margin-left:3px;background:${i<wc?'var(--blue)':'transparent'};border:1.3px solid var(--blue)"></i>`).join("");
+    return `<div class="row ${on?'done':''}" data-h="${h.id}" style="${met?'opacity:.5':''}"><span class="ck ${on?'on':''}"></span><span class="l">${esc(h.name)}${h.detail?`<span class="small"> · ${esc(h.detail)}</span>`:""}</span><small>${met?"semana feita ✓":`${wc}/${h.target}`} ${dots}</small></div>`}).join(""):""}
+   ${!S.habits.length?`<div class="small">Sem hábitos ainda. Crie em ajustes.</div>`:""}
+  </div>
  </div>
  <div class="small" style="text-align:center;margin-top:8px">${isGood(k)?"✦ dia bom: mais um passo na montanha":`marque ${Math.max(0,Math.min(S.minHabits,S.habits.length)-n)} pra virar um passo na montanha`}</div>
  <div class="grid2" style="margin-top:16px">
@@ -232,9 +246,9 @@ function hoje(){const d=viewDate||today();const k=ds(d);const l=S.log[k]||{};con
    <div style="font:400 12px 'DM Sans';opacity:.85">nessa semana${treino&&streak(treino.id)>1?` · 🔥 ${streak(treino.id)}`:""}</div>
    ${chromeStar(34,14,"right:-8px;top:-14px")}
   </div>
-  <div class="tile" style="background:var(--pink);color:#f6ece0" id="addMoney">
-   <div class="eyebrow" style="opacity:.85;color:#f6ece0">caixinha · toque +</div>
-   <div class="serif" style="font-size:36px;margin-top:10px">${fmtMoney(money)}</div>
+  <div class="tile" style="background:var(--hot);color:#fff6e8" id="addMoney">
+   <div class="eyebrow" style="opacity:.9;color:#fff6e8">caixinha · toque +</div>
+   <div class="serif" style="font-size:36px;margin-top:10px;color:var(--yellow)">${fmtMoney(money)}</div>
    <div style="font:400 12px 'DM Sans';opacity:.75">de R$ ${fmtMoney(goal)} · ${Math.round(money/goal*100)}%</div>
   </div>
  </div>
@@ -265,17 +279,17 @@ function montanha(){const t=today();const g=goodDays();const di=t<START?0:Math.m
  <svg id="mt" viewBox="0 0 ${W} ${H}" width="100%" height="100%" preserveAspectRatio="xMidYMax meet">
   <defs><filter id="zf"><feTurbulence type="fractalNoise" baseFrequency="0.016 0.04" numOctaves="2" seed="4"/><feDisplacementMap in="SourceGraphic" scale="50"/></filter><pattern id="zb" width="420" height="300" patternUnits="userSpaceOnUse"><rect width="420" height="300" fill="#efe9dc"/><g filter="url(#zf)">${zebraPaths()}</g></pattern>
   <clipPath id="front"><path d="M-10 ${H} L-10 300 C40 270 70 280 110 250 C150 220 190 240 230 270 C270 300 300 290 ${W+10} 270 L${W+10} ${H}Z"/></clipPath></defs>
-  <circle cx="62" cy="58" r="26" fill="#c63a2e"/>
-  <path d="M-10 ${H} L-10 180 L60 120 L110 140 L170 10 L215 70 L250 50 L${W+10} 160 L${W+10} ${H}Z" fill="#e7b9c3"/>
+  <circle cx="62" cy="58" r="26" fill="#ef2b22"/>
+  <path d="M-10 ${H} L-10 180 L60 120 L110 140 L170 10 L215 70 L250 50 L${W+10} 160 L${W+10} ${H}Z" fill="#f28fb0"/>
   <path d="M-10 ${H} L-10 230 L70 170 L120 190 L170 32 L230 120 L275 100 L${W+10} 200 L${W+10} ${H}Z" fill="#1f3fd1"/>
   <path d="M170 32 L150 95 L168 82 L182 100 L196 74 L230 120Z" fill="#f3ede2" opacity=".95"/>
   <g clip-path="url(#front)"><rect x="-30" width="${W+60}" height="${H}" fill="url(#zb)"/></g>
   <path d="${trail}" fill="none" stroke="#1c1a17" stroke-width="6" stroke-linecap="round" opacity=".35"/>
   <path id="trail" d="${trail}" fill="none" stroke="#f3ede2" stroke-width="3" stroke-dasharray="1 7" stroke-linecap="round"/>
-  <path id="done" d="${trail}" fill="none" stroke="#c63a2e" stroke-width="5" stroke-linecap="round"/>
+  <path id="done" d="${trail}" fill="none" stroke="#ef2b22" stroke-width="5" stroke-linecap="round"/>
   <g id="camps" font-family="Courier Prime" font-size="10.5" font-weight="700" fill="#f3ede2" stroke="#1c1a17" stroke-width="3" paint-order="stroke"></g>
   <line x1="170" y1="34" x2="170" y2="-8" stroke="#1c1a17" stroke-width="2"/>
-  <path d="M170 -8 L208 1 L170 10Z" fill="#c63a2e" transform="translate(0,10)"/>
+  <path d="M170 -8 L208 1 L170 10Z" fill="#ef2b22" transform="translate(0,10)"/>
   <text x="212" y="8" font-family="Courier Prime" font-size="11" fill="#1c1a17">topo: Ásia ✈</text>
   <g id="you"></g>
  </svg></div>
@@ -291,9 +305,9 @@ function montanha(){const t=today();const g=goodDays();const di=t<START?0:Math.m
  // posiciona
  const p=$("#trail");const L=p.getTotalLength();const frac=Math.min(1,g/365);
  const dn=$("#done");dn.setAttribute("stroke-dasharray",`${L*frac} ${L}`);
- const cg=$("#camps");[.25,.5,.75].forEach((f,i)=>{const pt=p.getPointAtLength(L*f);const reached=frac>=f;cg.insertAdjacentHTML("beforeend",`<circle cx="${pt.x}" cy="${pt.y}" r="6" fill="${reached?'#c63a2e':'#1c1a17'}" stroke="#f3ede2" stroke-width="2"/><text x="${pt.x+(pt.x>170?-62:12)}" y="${pt.y-10}">acamp. ${i+1}</text>`)});
+ const cg=$("#camps");[.25,.5,.75].forEach((f,i)=>{const pt=p.getPointAtLength(L*f);const reached=frac>=f;cg.insertAdjacentHTML("beforeend",`<circle cx="${pt.x}" cy="${pt.y}" r="6" fill="${reached?'#ef2b22':'#1c1a17'}" stroke="#f3ede2" stroke-width="2"/><text x="${pt.x+(pt.x>170?-62:12)}" y="${pt.y-10}">acamp. ${i+1}</text>`)});
  const yp=p.getPointAtLength(L*frac);
- $("#you").innerHTML=`<g transform="translate(${yp.x-16},${yp.y-17})">${chromeStar(32).replace("<svg class='star' style='","<svg width='32' height='32' style='")}</g><rect x="${Math.min(W-118,Math.max(8,yp.x-55))}" y="${yp.y-46}" width="110" height="24" rx="12" fill="#c63a2e" stroke="#f3ede2" stroke-width="1.5"/><text x="${Math.min(W-118,Math.max(8,yp.x-55))+55}" y="${yp.y-30}" text-anchor="middle" font-family="DM Sans" font-weight="600" font-size="11" fill="#f3ede2">você · ${g} passos</text>`;
+ $("#you").innerHTML=`<g transform="translate(${yp.x-16},${yp.y-17})">${chromeStar(32).replace("<svg class='star' style='","<svg width='32' height='32' style='")}</g><rect x="${Math.min(W-118,Math.max(8,yp.x-55))}" y="${yp.y-46}" width="110" height="24" rx="12" fill="#ef2b22" stroke="#f3ede2" stroke-width="1.5"/><text x="${Math.min(W-118,Math.max(8,yp.x-55))+55}" y="${yp.y-30}" text-anchor="middle" font-family="DM Sans" font-weight="600" font-size="11" fill="#f3ede2">você · ${g} passos</text>`;
  $("#ms").onclick=e=>{const r=e.target.closest(".row");if(!r)return;const m=camp.milestones.find(x=>x.id===r.dataset.m);m.d=!m.d;save();montanha();if(m.d)toast("Marco conquistado ✦")};
 }
 
@@ -304,13 +318,21 @@ function registros(){
  $("#view").innerHTML=`
  <div class="eyebrow">registros</div>
  <div class="script" style="font-size:60px;color:var(--blue);margin-top:4px">os números</div>
- <div class="grid2" style="margin-top:10px">${sums.map((m,i)=>{const s=m.entries.reduce((a,e)=>a+e.v,0);return `<div class="tile" data-add="${m.id}" style="background:${i%2?`var(--pink);color:#f6ece0`:`var(--blue);color:#f3ede2`}">
-  <div class="eyebrow" style="color:#f3ede2;opacity:.85">${esc(m.name)} · +</div>
-  <div class="serif" style="font-size:34px;margin-top:10px">${m.unit==="R$"?fmtMoney(s):s.toLocaleString("pt-BR")}${m.unit!=="R$"?`<span style="font-size:18px"> ${esc(m.unit)}</span>`:""}</div>
+ <div class="grid2" style="margin-top:10px">${sums.map((m,i)=>{const s=m.entries.reduce((a,e)=>a+e.v,0);return `<div class="tile" data-add="${m.id}" style="background:${[`var(--hot);color:#fff6e8`,`var(--aqua);color:#10302c`,`var(--blue);color:#f3ede2`][i%3]}">
+  <div class="eyebrow" style="color:inherit;opacity:.85">${esc(m.name)} · +</div>
+  <div class="serif" style="font-size:34px;margin-top:10px;${i%3===0?'color:var(--yellow)':''}">${m.unit==="R$"?fmtMoney(s):s.toLocaleString("pt-BR")}${m.unit!=="R$"?`<span style="font-size:18px"> ${esc(m.unit)}</span>`:""}</div>
   <div style="font:400 12px 'DM Sans';opacity:.8">${m.goal?`meta ${m.unit==="R$"?"R$ "+fmtMoney(m.goal):m.goal+" "+m.unit} · ${Math.round(s/m.goal*100)}%`:""}</div></div>`}).join("")}</div>
  <h2 class="sec">corpo</h2>
  <div class="card" style="padding:6px 16px">${lasts.map(m=>{const v=mlast(m);const f=m.entries[0]?m.entries[0].v:null;const dl=v!=null&&f!=null?v-f:null;
   return `<div style="padding:12px 0;border-bottom:1px dashed var(--line)" data-add="${m.id}"><div style="display:flex;align-items:baseline;justify-content:space-between"><span style="font:500 15px 'DM Sans'">${esc(m.name)}</span><span><span class="serif" style="font-size:24px">${v!=null?v.toLocaleString("pt-BR"):"—"}</span> <span class="small">${esc(m.unit)}${dl?` · ${dl>0?"+":""}${dl.toLocaleString("pt-BR",{maximumFractionDigits:1})} desde o início`:""}</span></span></div>${spark(m.entries)}<div class="small" style="margin-top:2px">toque pra anotar${m.goal?` · meta ${m.goal} ${esc(m.unit)}`:""}</div></div>`}).join("")}</div>
+
+ <h2 class="sec">academia · cargas</h2>
+ <div class="card" style="background:${MOSAIC} 0 0/160px;padding:9px"><div style="background:var(--card);border-radius:12px;padding:4px 14px">
+  ${S.gym.map(x=>{const e=x.entries;const last=e[e.length-1];const first=e[0];const best=e.length?Math.max(...e.map(y=>y.w)):null;const dl=last&&first?last.w-first.w:0;
+   return `<div data-gx="${x.id}" style="padding:11px 0;border-bottom:1px dashed var(--line)"><div style="display:flex;align-items:baseline;justify-content:space-between;gap:8px"><span style="font:500 15px 'DM Sans'">${esc(x.name)}</span><span>${last?`<span class="serif" style="font-size:22px">${last.w.toLocaleString("pt-BR")}</span><span class="small"> kg · ${last.r}×${last.s}</span>`:`<span class="small">toque pra anotar</span>`}</span></div>
+   ${e.length>1?spark(e.map(y=>({v:y.w}))):""}${last?`<div class="small">${dl>0?`<span style="color:var(--blue);font-weight:600">+${dl.toLocaleString("pt-BR")} kg</span> desde o início · `:""}recorde ${best.toLocaleString("pt-BR")} kg</div>`:""}</div>`}).join("")}
+  <div class="row" id="newG" style="color:var(--blue);border:none">+ novo aparelho / exercício</div>
+ </div></div>
  <h2 class="sec">${esc(of.name)}</h2>
  <div class="card" style="background:${STRIPES} 0 0/300px 100%;padding:9px"><div style="background:var(--card);border-radius:12px;padding:14px">
   <div style="font:500 14px 'DM Sans'">Como a roupa-teste ficou hoje?</div>
@@ -318,15 +340,34 @@ function registros(){
   <div class="small" style="margin-top:10px">${of.history.length?`último teste: ${of.history[of.history.length-1].d.split("-").reverse().slice(0,2).join("/")} · ${of.history.length} testes`:"faça o teste uma vez por mês"}</div>
  </div></div>`;
  document.querySelectorAll("[data-add]").forEach(e=>e.onclick=()=>addEntry(e.dataset.add));
+ document.querySelectorAll("[data-gx]").forEach(e=>e.onclick=()=>gymSheet(S.gym.find(x=>x.id===e.dataset.gx)));
+ $("#newG").onclick=()=>gymSheet(null);
  $("#outfit").onclick=e=>{const b=e.target.closest("button");if(!b)return;of.history.push({d:ds(today()),s:b.dataset.s});save();registros();toast(b.dataset.s==="serviu!"?"AAAA serviu ✦✦✦":"Anotado")};
 }
+
+function gymSheet(x){const n=!x;x=x||{id:uid(),name:"",entries:[]};const last=x.entries[x.entries.length-1]||{};
+ sheet(`<div class="script" style="font-size:44px;color:var(--blue)">${n?"novo aparelho":esc(x.name.toLowerCase())}</div>
+ ${n?`<label class="f">nome do aparelho / exercício</label><input id="nm" placeholder="ex: Cadeira abdutora">`:""}
+ <div style="display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:8px">
+  <div><label class="f">peso (kg)</label><input id="w" type="number" inputmode="decimal" step="any" value="${last.w??""}"></div>
+  <div><label class="f">reps</label><input id="r" type="number" inputmode="numeric" value="${last.r??12}"></div>
+  <div><label class="f">séries</label><input id="st" type="number" inputmode="numeric" value="${last.s??3}"></div></div>
+ <label class="f">data</label><input id="dt" type="date" value="${ds(today())}">
+ <button class="btn" id="ok" style="margin-top:16px"><span>salvar treino</span><span class="serif">✓</span></button>
+ ${x.entries.length?`<label class="f" style="margin-top:20px">histórico</label><div class="card" style="padding:2px 14px;max-height:220px;overflow:auto">${x.entries.slice().reverse().map((e,ri)=>{const i=x.entries.length-1-ri;return `<div class="row"><span class="l" style="flex:1">${e.d.split("-").reverse().slice(0,2).join("/")}</span><small>${e.w.toLocaleString("pt-BR")} kg · ${e.r}×${e.s}</small><button class="del" data-i="${i}">×</button></div>`}).join("")}</div>`:""}
+ ${n?"":`<label class="f">renomear</label><input id="rn" value="${esc(x.name)}"><div style="text-align:center;margin-top:12px"><button class="del" id="rm">remover aparelho</button></div>`}`,(b,close)=>{
+  b.querySelectorAll("[data-i]").forEach(el=>el.onclick=()=>{x.entries.splice(+el.dataset.i,1);save();close();registros();gymSheet(x)});
+  b.querySelector("#ok").onclick=()=>{if(n){const nm=b.querySelector("#nm").value.trim();if(!nm)return toast("Dá um nome pro aparelho");x.name=nm;S.gym.push(x)}else{const rn=b.querySelector("#rn").value.trim();if(rn)x.name=rn}
+   const w=parseFloat(b.querySelector("#w").value.replace(",","."));if(!isNaN(w)){x.entries.push({d:b.querySelector("#dt").value,w,r:parseInt(b.querySelector("#r").value)||0,s:parseInt(b.querySelector("#st").value)||0});x.entries.sort((a,c)=>a.d<c.d?-1:1)}
+   save();close();registros();if(!isNaN(w)){const best=Math.max(...x.entries.map(y=>y.w));toast(w>=best&&x.entries.length>1?"Recorde novo ✦✦":"Anotado ✦")}};
+  const rm=b.querySelector("#rm");if(rm)rm.onclick=()=>{S.gym=S.gym.filter(y=>y!==x);save();close();registros()}})}
 
 function ajustes(){
  $("#view").innerHTML=`
  <div class="eyebrow">ajustes</div>
  <div class="script" style="font-size:60px;color:var(--blue);margin-top:4px">do seu jeito</div>
  <h2 class="sec">hábitos</h2>
- <div class="card" style="padding:4px 16px">${S.habits.map(h=>`<div class="row" data-eh="${h.id}"><span class="l" style="flex:1">${esc(h.name)}</span><small>${h.freq==="daily"?"todo dia":h.target+"x/sem"}${h.detail?" · "+esc(h.detail):""} ›</small></div>`).join("")}
+ <div class="card" style="padding:4px 16px">${S.habits.map(h=>`<div class="row" data-eh="${h.id}"><span class="l" style="flex:1">${esc(h.name)}</span><small>${h.freq==="daily"?"todo dia":h.freq==="days"?daysLabel(h.days):h.target+"x/sem, livre"}${h.detail?" · "+esc(h.detail):""} ›</small></div>`).join("")}
   <div class="row" id="newH" style="color:var(--blue)">+ novo hábito</div></div>
  <label class="f">quantos hábitos fazem um "dia bom" (um passo na montanha)</label>
  <input id="minH" type="number" min="1" value="${S.minHabits}">
@@ -345,7 +386,7 @@ function ajustes(){
  <div class="small" style="margin-bottom:10px">Tudo fica só neste celular. Faça um backup de vez em quando: se apagar os dados do Safari, perde tudo.</div>
  <div style="display:flex;gap:10px"><button class="chip" id="exp">exportar backup</button><button class="chip" id="imp">importar backup</button></div>
  <div style="margin-top:30px;text-align:center"><button class="del" id="reset">apagar tudo e recomeçar</button></div>
- <div class="small" style="text-align:center;margin-top:10px">Diário de bordo 2027 · v1</div>`;
+ <div class="small" style="text-align:center;margin-top:10px">Diário de bordo 2027 · v2</div>`;
  $("#minH").onchange=e=>{S.minHabits=Math.max(1,parseInt(e.target.value)||1);save()};
  $("#cap").onchange=e=>{S.photoCaption=e.target.value;save()};
  $("#nm").onchange=e=>{S.name=e.target.value;save()};
@@ -360,16 +401,28 @@ function ajustes(){
  $("#imp").onclick=()=>{const i=document.createElement("input");i.type="file";i.accept="application/json,.json";i.onchange=async()=>{try{const d=JSON.parse(await i.files[0].text());if(!d.habits)throw 0;S=d;save();render();toast("Backup restaurado ✦")}catch(e){toast("Arquivo inválido")}};i.click()};
  $("#reset").onclick=()=>sheet(`<div style="font:600 17px 'DM Sans'">Apagar tudo?</div><div class="small" style="margin:8px 0 16px">Hábitos, registros e marcos voltam pro padrão. Não dá pra desfazer, a não ser com um backup.</div><button class="btn" id="y" style="background:var(--red)"><span>apagar tudo</span><span></span></button>`,(b,c)=>{b.querySelector("#y").onclick=()=>{S=defaults();save();c();render()}});
 }
-function editHabit(h){const n=!h;h=h||{id:uid(),name:"",detail:"",freq:"weekly",target:3};
+function editHabit(h){const n=!h;h=h||{id:uid(),name:"",detail:"",freq:"weekly",target:3,days:[]};
+ const order=[1,2,3,4,5,6,0];
  sheet(`<div class="script" style="font-size:44px;color:var(--blue)">${n?"novo hábito":"editar"}</div>
  <label class="f">nome</label><input id="n" value="${esc(h.name)}" placeholder="ex: Pilates">
  <label class="f">detalhe (onde, quanto…)</label><input id="d" value="${esc(h.detail)}" placeholder="ex: Bio Ritmo, 1h">
- <label class="f">frequência</label><div style="display:flex;gap:8px" id="fq"><button class="chip ${h.freq==="daily"?'on':''}" data-f="daily">todo dia</button><button class="chip ${h.freq==="weekly"?'on':''}" data-f="weekly">x vezes por semana</button></div>
- <div id="tg" style="${h.freq==="weekly"?'':'display:none'}"><label class="f">vezes por semana</label><input id="t" type="number" min="1" max="7" value="${h.target}"></div>
+ <label class="f">quando</label>
+ <div style="display:flex;gap:8px;flex-wrap:wrap" id="fq">
+  <button class="chip ${h.freq==="daily"?'on':''}" data-f="daily">todo dia</button>
+  <button class="chip ${h.freq==="days"?'on':''}" data-f="days">dias certos</button>
+  <button class="chip ${h.freq==="weekly"?'on':''}" data-f="weekly">x vezes na semana, quando der</button></div>
+ <div class="small" id="hint" style="margin-top:8px"></div>
+ <div id="dy" style="display:none;gap:6px;margin-top:10px;flex-wrap:wrap">${order.map(i=>`<button class="chip ${(h.days||[]).includes(i)?'on':''}" data-d="${i}" style="padding:7px 10px">${DOW[i]}</button>`).join("")}</div>
+ <div id="tg" style="display:none"><label class="f">quantas vezes por semana</label><input id="t" type="number" min="1" max="7" value="${h.target||3}"></div>
  <button class="btn" id="ok" style="margin-top:18px"><span>salvar</span><span class="serif">✓</span></button>
  ${n?"":`<div style="text-align:center;margin-top:12px"><button class="del" id="rm">remover hábito</button></div>`}`,(b,close)=>{
-  let f=h.freq;b.querySelector("#fq").onclick=e=>{const x=e.target.closest("button");if(!x)return;f=x.dataset.f;b.querySelectorAll("#fq button").forEach(y=>y.classList.toggle("on",y===x));b.querySelector("#tg").style.display=f==="weekly"?"":"none"};
-  b.querySelector("#ok").onclick=()=>{const nm=b.querySelector("#n").value.trim();if(!nm)return toast("Dá um nome pro hábito");Object.assign(h,{name:nm,detail:b.querySelector("#d").value.trim(),freq:f,target:f==="daily"?7:Math.min(7,Math.max(1,parseInt(b.querySelector("#t").value)||1))});if(n)S.habits.push(h);save();close();render()};
+  let f=h.freq;let days=(h.days||[]).slice();
+  const hints={daily:"Aparece todo dia em “pra hoje”.",days:"Aparece em “pra hoje” só nos dias que você escolher.",weekly:"Fica em “na semana” todo dia até você bater a meta. Bateu? Ele fica apagadinho até a semana virar."};
+  const upd=()=>{b.querySelector("#dy").style.display=f==="days"?"flex":"none";b.querySelector("#tg").style.display=f==="weekly"?"":"none";b.querySelector("#hint").textContent=hints[f]};upd();
+  b.querySelector("#fq").onclick=e=>{const x=e.target.closest("button");if(!x)return;f=x.dataset.f;b.querySelectorAll("#fq button").forEach(y=>y.classList.toggle("on",y===x));upd()};
+  b.querySelector("#dy").onclick=e=>{const x=e.target.closest("button");if(!x)return;const d=+x.dataset.d;days=days.includes(d)?days.filter(y=>y!==d):[...days,d];x.classList.toggle("on")};
+  b.querySelector("#ok").onclick=()=>{const nm=b.querySelector("#n").value.trim();if(!nm)return toast("Dá um nome pro hábito");if(f==="days"&&!days.length)return toast("Escolhe pelo menos um dia");
+   Object.assign(h,{name:nm,detail:b.querySelector("#d").value.trim(),freq:f,days:f==="days"?days:[],target:f==="weekly"?Math.min(7,Math.max(1,parseInt(b.querySelector("#t").value)||1)):(f==="days"?days.length:7)});if(n)S.habits.push(h);save();close();render()};
   const rm=b.querySelector("#rm");if(rm)rm.onclick=()=>{S.habits=S.habits.filter(x=>x!==h);save();close();render()}})}
 function editCamp(c){sheet(`<div class="script" style="font-size:44px;color:var(--blue)">acampamento</div>
  <label class="f">nome da fase</label><input id="n" value="${esc(c.title)}"><label class="f">meses</label><input id="mo" value="${esc(c.months)}">
