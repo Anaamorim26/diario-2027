@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="2027">
+<meta name="theme-color" content="#f3ede2">
+<title>Diário de bordo 2027</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&family=Courier+Prime:wght@400;700&family=Mrs+Saint+Delafield&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+:root{--paper:#f3ede2;--card:#fbf8f2;--ink:#1c1a17;--blue:#1f3fd1;--rose:#e8a3b3;--pink:#c63a2e;--red:#c63a2e;--mute:#8d857a;--line:rgba(28,26,23,.13);
+--safe-b:env(safe-area-inset-bottom,0px);--safe-t:env(safe-area-inset-top,0px)}
+html,body{height:100%;background:var(--paper)}
+body{font-family:'DM Sans',system-ui,sans-serif;color:var(--ink);overflow:hidden;
+background-image:url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3'/%3E%3CfeColorMatrix values='0 0 0 0 .4 0 0 0 0 .35 0 0 0 0 .3 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23n)'/%3E%3C/svg%3E")}
+#view{position:absolute;inset:0;bottom:calc(64px + var(--safe-b));overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;padding:calc(var(--safe-t) + 18px) 20px 30px}
+nav{position:fixed;left:0;right:0;bottom:0;height:calc(64px + var(--safe-b));padding-bottom:var(--safe-b);display:flex;justify-content:space-around;align-items:center;background:rgba(243,237,226,.94);backdrop-filter:blur(10px);border-top:1px solid var(--line);z-index:50}
+nav button{background:none;border:none;font:400 12px 'Courier Prime',monospace;letter-spacing:.04em;color:var(--mute);padding:10px 6px}
+nav button.on{color:var(--ink);font-weight:700}
+nav button.on::before{content:"✦ ";color:var(--blue)}
+.mono{font-family:'Courier Prime',monospace}
+.eyebrow{font:400 11px 'Courier Prime',monospace;letter-spacing:.08em;text-transform:uppercase;color:#6f675c}
+.script{font-family:'Mrs Saint Delafield',cursive;line-height:1;font-weight:400}
+.serif{font-family:'DM Serif Display',serif;line-height:1;font-weight:400}
+.btn{display:flex;align-items:center;justify-content:space-between;width:100%;height:50px;border-radius:25px;border:none;background:var(--ink);color:var(--paper);padding:0 22px;font:600 15px 'DM Sans'}
+.chip{border:1.5px solid var(--ink);background:transparent;border-radius:20px;padding:7px 13px;font:500 13px 'DM Sans';color:var(--ink)}
+.chip.on{background:var(--ink);color:var(--paper)}
+.card{background:var(--card);border-radius:18px;padding:16px;box-shadow:0 4px 14px rgba(40,30,20,.06)}
+.row{display:flex;align-items:center;gap:11px;min-height:44px;font:500 15px 'DM Sans';border-bottom:1px dashed var(--line)}
+.row:last-child{border-bottom:none}
+.ck{width:22px;height:22px;border-radius:50%;border:1.7px solid var(--blue);flex:none;display:flex;align-items:center;justify-content:center;color:#fff;font:700 12px 'DM Sans';transition:transform .15s}
+.ck.on{background:var(--blue)}.ck.on::after{content:"✓"}
+.row.done .l{color:var(--mute);text-decoration:line-through;text-decoration-color:var(--blue)}
+.row small{margin-left:auto;font:400 11.5px 'Courier Prime';color:var(--mute);text-align:right}
+.pop{animation:pop .3s}@keyframes pop{50%{transform:scale(1.25)}}
+.lace{position:relative}
+.lace>svg.lbg{position:absolute;inset:0;width:100%;height:100%;z-index:0;filter:drop-shadow(0 6px 10px rgba(0,0,0,.12))}
+.lace>.in{position:relative;z-index:1}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tile{border-radius:16px;padding:13px 14px;min-height:108px;position:relative;overflow:visible}
+.star{position:absolute;filter:drop-shadow(0 3px 4px rgba(0,0,0,.3));pointer-events:none}
+input,select,textarea{font:500 15px 'DM Sans';color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 12px;width:100%}
+label.f{display:block;font:400 11px 'Courier Prime';text-transform:uppercase;letter-spacing:.06em;color:var(--mute);margin:12px 0 5px}
+.sheet{position:fixed;inset:0;background:rgba(28,26,23,.35);z-index:100;display:flex;align-items:flex-end}
+.sheet .box{background:var(--paper);width:100%;border-radius:24px 24px 0 0;padding:22px 20px calc(22px + var(--safe-b));max-height:88vh;overflow-y:auto}
+h2.sec{font:400 11px 'Courier Prime';letter-spacing:.08em;text-transform:uppercase;color:#6f675c;margin:26px 0 10px}
+.small{font:400 12px 'DM Sans';color:var(--mute)}
+.del{background:none;border:none;color:var(--red);font:500 13px 'DM Sans';padding:6px}
+.spark{display:block;width:100%;height:36px}
+.toast{position:fixed;left:50%;top:calc(var(--safe-t) + 14px);transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:10px 16px;border-radius:20px;font:500 13px 'DM Sans';z-index:200;animation:fade 2.2s forwards}
+@keyframes fade{0%{opacity:0;transform:translate(-50%,-8px)}12%,80%{opacity:1;transform:translate(-50%,0)}100%{opacity:0}}
+</style>
+</head>
+<body>
+<div id="view"></div>
+<nav id="nav"></nav>
+<script>
+/* ================= dados ================= */
+const KEY="diario2027.v1";
+const YEAR=2027, START=new Date(YEAR,0,1);
+const uid=()=>Math.random().toString(36).slice(2,9);
+const QUOTES=[
+ ["petit à petit, l'oiseau fait son nid.","français"],["a big fan of whatever I am.","english"],["poco a poco se llega lejos.","español"],
+ ["coragem é melhor que perfeição.","português"],["idk, I just have this crazy faith that everything is gonna work out for me.","english"],
+ ["praying for courage.","english"],["main character, zero pressa.","português"],["la vie est belle quand on la vit.","français"],
+ ["tudo passa. a disciplina fica.","português"],["no hay prisa, hay rumbo.","español"]];
+function defaults(){return{
+ name:"Nani",minHabits:3,photo:null,quotes:QUOTES.map(q=>({t:q[0],l:q[1]})),
+ habits:[
+  {id:uid(),name:"Treino",detail:"Bio Ritmo",freq:"weekly",target:4},
+  {id:uid(),name:"Creme no corpo",detail:"",freq:"weekly",target:4},
+  {id:uid(),name:"2L de água",detail:"",freq:"daily",target:7},
+  {id:uid(),name:"Estudo ANPAD",detail:"1h",freq:"weekly",target:5},
+  {id:uid(),name:"Dormir até 23h",detail:"",freq:"daily",target:7},
+  {id:uid(),name:"Terapia",detail:"",freq:"weekly",target:1}],
+ log:{},
+ camps:[
+  {id:uid(),title:"Voltar pro ritmo",months:"jan–mar",milestones:[{id:uid(),t:"Consulta com nutricionista",d:false},{id:uid(),t:"Decidir de vez o mestrado",d:false},{id:uid(),t:"Treinar 4x/semana por 4 semanas seguidas",d:false}]},
+  {id:uid(),title:"Primeiro ANPAD",months:"abr–jun",milestones:[{id:uid(),t:"Fazer o 1º Teste ANPAD",d:false},{id:uid(),t:"Conversar sobre trocar de projeto",d:false},{id:uid(),t:"Decidir formato e destino da viagem",d:false}]},
+  {id:uid(),title:"Subir o nível",months:"jul–set",milestones:[{id:uid(),t:"Roupa-teste servindo",d:false},{id:uid(),t:"Metade da caixinha",d:false}]},
+  {id:uid(),title:"USP + projeto novo",months:"out–dez",milestones:[{id:uid(),t:"Processo do mestrado",d:false},{id:uid(),t:"Fechar o ano fora do projeto atual",d:false}]}],
+ metrics:[
+  {id:"money",name:"Caixinha",unit:"R$",kind:"sum",goal:50000,entries:[]},
+  {id:"study",name:"Horas de estudo",unit:"h",kind:"sum",goal:300,entries:[]},
+  {id:"weight",name:"Peso",unit:"kg",kind:"last",goal:null,entries:[]},
+  {id:"waist",name:"Cintura",unit:"cm",kind:"last",goal:null,entries:[]},
+  {id:"hip",name:"Quadril",unit:"cm",kind:"last",goal:null,entries:[]}],
+ outfit:{name:"Roupa-teste",history:[]}
+}}
+let S;try{S=JSON.parse(localStorage.getItem(KEY))||defaults()}catch(e){S=defaults()}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast("Sem espaço: tente uma foto menor")}};
+
+/* ================= datas ================= */
+const pad=n=>String(n).padStart(2,"0");
+const ds=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const today=()=>{const d=new Date();d.setHours(0,0,0,0);return d};
+const parse=s=>{const[a,b,c]=s.split("-").map(Number);return new Date(a,b-1,c)};
+const weekStart=d=>{const x=new Date(d);const k=(x.getDay()+6)%7;x.setDate(x.getDate()-k);return x};
+const DOW=["dom","seg","ter","qua","qui","sex","sáb"],MON=["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"];
+const dayIndex=d=>Math.floor((d-START)/864e5)+1; // 1..365
+const fmtMoney=v=>v>=1000?(v/1000).toLocaleString("pt-BR",{maximumFractionDigits:1})+"k":v.toLocaleString("pt-BR");
+
+/* ================= regras ================= */
+const dayLog=k=>S.log[k]||(S.log[k]={});
+const doneCount=k=>{const l=S.log[k]||{};return S.habits.filter(h=>l[h.id]).length};
+const isGood=k=>doneCount(k)>=Math.min(S.minHabits,S.habits.length||1);
+function weekCount(h,d){const s=weekStart(d);let n=0;for(let i=0;i<7;i++){const x=new Date(s);x.setDate(s.getDate()+i);if((S.log[ds(x)]||{})[h.id])n++}return n}
+function goodDays(){let n=0;for(const k in S.log){const d=parse(k);if(d>=START&&d.getFullYear()===YEAR&&isGood(k))n++}return n}
+function streak(hid){let n=0;const d=today();if(!(S.log[ds(d)]||{})[hid])d.setDate(d.getDate()-1);while((S.log[ds(d)]||{})[hid]){n++;d.setDate(d.getDate()-1)}return n}
+const msum=id=>{const m=S.metrics.find(x=>x.id===id);return m?m.entries.reduce((a,e)=>a+e.v,0):0};
+const mlast=m=>m.entries.length?m.entries[m.entries.length-1].v:null;
+function curCamp(){const t=today();if(t<START)return 0;return Math.min(3,Math.floor(t.getMonth()/3))}
+function quote(){const q=S.quotes;if(!q.length)return{t:"",l:""};const i=Math.floor((today()-new Date(2026,0,1))/864e5)%q.length;return q[(i+q.length)%q.length]}
+
+/* ================= arte (tudo desenhado em código) ================= */
+const svgUrl=s=>`url(data:image/svg+xml;utf8,${encodeURIComponent(s).replace(/'/g,'%27').replace(/\(/g,'%28').replace(/\)/g,'%29')})`;
+function zebraPaths(){let s="";let r=11;const rr=()=>{r=(r*9301+49297)%233280;return r/233280};for(let y=-30;y<330;y+=20)s+=`<path d='M-60 ${y} Q75 ${y-10} 210 ${y+12} T480 ${y}' stroke='#171512' stroke-width='${5+rr()*7}' fill='none' stroke-linecap='round'/>`;return s}
+let seed=7;const R=()=>{seed=(seed*9301+49297)%233280;return seed/233280};
+function laceSVG(w,h,fill="#f7f0e2",holeBg="transparent"){
+ const id="l"+uid();const r=7,st=r*1.55;let m=`<rect x='${r}' y='${r}' width='${w-2*r}' height='${h-2*r}' fill='white'/>`;
+ for(let x=r;x<=w-r+.1;x+=st)m+=`<circle cx='${x}' cy='${r}' r='${r}' fill='white'/><circle cx='${x}' cy='${h-r}' r='${r}' fill='white'/>`;
+ for(let y=r;y<=h-r+.1;y+=st)m+=`<circle cx='${r}' cy='${y}' r='${r}' fill='white'/><circle cx='${w-r}' cy='${y}' r='${r}' fill='white'/>`;
+ for(let x=r;x<=w-r+.1;x+=st)m+=`<circle cx='${x}' cy='${r}' r='2.1' fill='black'/><circle cx='${x}' cy='${h-r}' r='2.1' fill='black'/>`;
+ for(let y=r+st;y<=h-r-st+.1;y+=st)m+=`<circle cx='${r}' cy='${y}' r='2.1' fill='black'/><circle cx='${w-r}' cy='${y}' r='2.1' fill='black'/>`;
+ // mesh band
+ for(let x=22;x<=w-22;x+=6)for(const y of[20,26,h-26,h-20])m+=`<circle cx='${x}' cy='${y}' r='1.3' fill='black'/>`;
+ for(let y=32;y<=h-32;y+=6)for(const x of[20,26,w-26,w-20])m+=`<circle cx='${x}' cy='${y}' r='1.3' fill='black'/>`;
+ // corner rosettes
+ for(const[cx,cy]of[[34,34],[w-34,34],[34,h-34],[w-34,h-34]]){m+=`<circle cx='${cx}' cy='${cy}' r='6' fill='none' stroke='black' stroke-width='1.3'/>`;for(let a=0;a<8;a++){const t=a*Math.PI/4;m+=`<circle cx='${cx+10*Math.cos(t)}' cy='${cy+10*Math.sin(t)}' r='1.8' fill='black'/>`}}
+ m+=`<rect x='38' y='38' width='${w-76}' height='${h-76}' rx='3' fill='none' stroke='black' stroke-width='1' stroke-dasharray='1.5 3.5'/>`;
+ return `<svg class='lbg' viewBox='0 0 ${w} ${h}' preserveAspectRatio='none'><defs><mask id='${id}'>${m}</mask></defs><rect width='${w}' height='${h}' fill='${fill}' mask='url(#${id})'/></svg>`}
+function blueLace(w,h){
+ const id="b"+uid();const cx=w/2,cy=h/2,rx=w*.30,ry=h*.31;
+ let m=`<rect x='6' y='6' width='${w-12}' height='${h-12}' rx='4' fill='white'/>`;
+ const st=9;for(let x=10;x<=w-10;x+=st)m+=`<circle cx='${x}' cy='8' r='5' fill='white'/><circle cx='${x}' cy='${h-8}' r='5' fill='white'/>`;
+ for(let y=10;y<=h-10;y+=st)m+=`<circle cx='8' cy='${y}' r='5' fill='white'/><circle cx='${w-8}' cy='${y}' r='5' fill='white'/>`;
+ m+=`<ellipse cx='${cx}' cy='${cy}' rx='${rx}' ry='${ry}' fill='black'/>`;
+ for(let x=18;x<w-16;x+=4.2)for(let y=18;y<h-16;y+=4.2){const dx=(x-cx)/(rx+16),dy=(y-cy)/(ry+16);const d=dx*dx+dy*dy;if(d>1&&d<2.6)m+=`<circle cx='${x}' cy='${y}' r='1.15' fill='black'/>`}
+ for(let a=0;a<64;a++){const t=a/64*Math.PI*2;m+=`<circle cx='${cx+(rx+7)*Math.cos(t)}' cy='${cy+(ry+7)*Math.sin(t)}' r='1.6' fill='black'/>`}
+ for(let a=0;a<22;a++){const t=a/22*Math.PI*2;const x=cx+(rx+30)*Math.cos(t)*1.02,y=cy+(ry+30)*Math.sin(t);m+=`<path d='M${x-6} ${y} q6 -9 12 0 q-6 9 -12 0z' fill='black' transform='rotate(${t*180/Math.PI+90} ${x} ${y})'/>`}
+ for(const[x,y]of[[24,24],[w-24,24],[24,h-24],[w-24,h-24]]){for(let a=0;a<8;a++){const t=a*Math.PI/4;m+=`<ellipse cx='${x+7*Math.cos(t)}' cy='${y+7*Math.sin(t)}' rx='3.2' ry='1.6' transform='rotate(${a*45} ${x+7*Math.cos(t)} ${y+7*Math.sin(t)})' fill='black'/>`}m+=`<circle cx='${x}' cy='${y}' r='2' fill='black'/>`}
+ m+=`<rect x='14' y='14' width='${w-28}' height='${h-28}' rx='3' fill='none' stroke='black' stroke-width='1' stroke-dasharray='1.5 3'/>`;
+ return `<svg viewBox='0 0 ${w} ${h}' width='100%' height='100%'><defs><mask id='${id}'>${m}</mask><filter id='s${id}'><feDropShadow dx='0' dy='1' stdDeviation='.8' flood-opacity='.4'/></filter></defs><rect x='6' y='6' width='${w-12}' height='${h-12}' fill='#1f3fd1'/><g filter='url(#s${id})'><rect width='${w}' height='${h}' fill='#f1ece2' mask='url(#${id})'/></g></svg>`}
+function chromeStar(size,rot=0,style=""){const id="c"+uid();return `<svg class='star' style='width:${size}px;height:${size}px;transform:rotate(${rot}deg);${style}' viewBox='0 0 100 100'><defs><linearGradient id='${id}' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='#fff'/><stop offset='.3' stop-color='#a3a8b0'/><stop offset='.5' stop-color='#f6f7f9'/><stop offset='.75' stop-color='#6a6f77'/><stop offset='1' stop-color='#dfe2e6'/></linearGradient></defs><path d='M50 2 C54 36 64 46 98 50 C64 54 54 64 50 98 C46 64 36 54 2 50 C36 46 46 36 50 2Z' fill='url(#${id})' stroke='#4a4a4a' stroke-width='1.2'/><path d='M50 18 C52 40 60 48 82 50' fill='none' stroke='#fff' stroke-width='2' opacity='.7'/></svg>`}
+function zebraPat(bg="#efe9dc",fg="#171512"){let s=`<svg xmlns='http://www.w3.org/2000/svg' width='300' height='300'><defs><filter id='f'><feTurbulence type='fractalNoise' baseFrequency='0.016 0.04' numOctaves='2' seed='4'/><feDisplacementMap in='SourceGraphic' scale='50'/></filter></defs><rect width='300' height='300' fill='${bg}'/><g filter='url(#f)'>`;for(let y=-30;y<330;y+=20)s+=`<path d='M-60 ${y} Q75 ${y-10} 210 ${y+12} T480 ${y}' stroke='${fg}' stroke-width='${5+R()*7}' fill='none' stroke-linecap='round'/>`;return svgUrl(s+"</g></svg>")}
+function stripePat(cols){let s=`<svg xmlns='http://www.w3.org/2000/svg' width='300' height='60'><defs><filter id='f'><feTurbulence baseFrequency='0.03 0.5' numOctaves='2' seed='2'/><feDisplacementMap in='SourceGraphic' scale='4'/></filter></defs><g filter='url(#f)'>`;let x=-4;while(x<304){const w=3+R()*10;s+=`<rect x='${x}' y='-5' width='${w+1}' height='70' fill='${cols[Math.floor(R()*cols.length)]}'/>`;x+=w}return svgUrl(s+"</g></svg>")}
+function dotPat(bg,fg){let s=`<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><rect width='160' height='160' fill='${bg}'/>`;for(let i=0;i<70;i++){const x=R()*160,y=R()*160;s+=`<ellipse cx='${x}' cy='${y}' rx='${2.4+R()*2.4}' ry='${1.9+R()*1.9}' fill='${fg}' transform='rotate(${R()*180} ${x} ${y})'/>`}return svgUrl(s+"</svg>")}
+const ZEBRA=zebraPat(),STRIPES=stripePat(["#c63a2e","#f1ece2","#1f3fd1","#e7a83a","#2e6b45","#e8a3b3"]),DOTS=dotPat("#f4ecdc","#161616");
+
+/* ================= ui helpers ================= */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function toast(t){const e=document.createElement("div");e.className="toast";e.textContent=t;document.body.appendChild(e);setTimeout(()=>e.remove(),2300)}
+function sheet(html,onMount){const e=document.createElement("div");e.className="sheet";e.innerHTML=`<div class="box">${html}</div>`;e.addEventListener("click",ev=>{if(ev.target===e)e.remove()});document.body.appendChild(e);onMount&&onMount(e.querySelector(".box"),()=>e.remove());return e}
+function paintLace(){document.querySelectorAll("[data-lace]").forEach(el=>{el.querySelector("svg.lbg")?.remove();el.insertAdjacentHTML("afterbegin",laceSVG(el.clientWidth,el.clientHeight,el.dataset.lace||"#f7f0e2"))})}
+window.addEventListener("resize",()=>paintLace());
+
+/* ================= telas ================= */
+const TABS=[["capa","capa"],["hoje","hoje"],["montanha","montanha"],["registros","registros"],["ajustes","ajustes"]];
+let tab=sessionStorage.getItem("tab")||"capa";
+function go(t){tab=t;sessionStorage.setItem("tab",t);render();$("#view").scrollTop=0}
+function nav(){$("#nav").innerHTML=TABS.map(([k,l])=>`<button data-tab="${k}" class="${k===tab?'on':''}">${l}</button>`).join("")}
+$("#nav").addEventListener("click",e=>{const b=e.target.closest("button");if(b)go(b.dataset.tab)});
+
+function render(){nav();({capa,hoje,montanha,registros,ajustes})[tab]();requestAnimationFrame(paintLace)}
+
+function headerLine(){const t=today();const di=dayIndex(t);return t<START?`faltam ${Math.ceil((START-t)/864e5)} dias pra largada`:`dia ${di} / 365`}
+
+function capa(){const t=today();const pre=t<START;const q=quote();
+ const photo=S.photo?`background:url(${S.photo}) center/cover`:`background:${DOTS} 0 0/120px`;
+ $("#view").innerHTML=`
+ <div style="margin:-18px -20px 0;height:34px;background:${STRIPES} 0 0/300px 100%"></div>
+ <div class="eyebrow" style="display:flex;justify-content:space-between;margin-top:14px"><span>vol. ${YEAR}</span><span>${headerLine()}</span></div>
+ <div style="position:relative;height:330px;margin-top:10px">
+  <div style="position:absolute;left:46%;top:22px;width:44%;padding:8px 8px 30px;background:#fbf8f2;transform:rotate(7deg);box-shadow:0 6px 14px rgba(0,0,0,.18)" id="polaroid">
+   <div style="aspect-ratio:1/1.05;${photo};filter:${S.photo?'grayscale(1) contrast(1.05)':'none'};position:relative">
+    ${S.photo?`<div style="position:absolute;inset:0;background:#e05a85;mix-blend-mode:screen;opacity:.85"></div><div style="position:absolute;inset:0;background:#d23f70;mix-blend-mode:multiply;opacity:.35"></div>`:`<div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;font:400 11px 'Courier Prime';background:rgba(251,248,242,.7)">toque pra<br>pôr sua foto</div>`}
+   </div>
+   <div class="script" style="font-size:22px;text-align:center;margin-top:6px">${esc(S.photoCaption||"eu & as meninas")}</div>
+   <div style="position:absolute;top:-10px;left:36%;width:34%;height:20px;background:rgba(240,228,200,.8);transform:rotate(-4deg)"></div>
+  </div>
+  <div style="position:absolute;left:0;top:0;width:58%;height:300px;transform:rotate(-4deg);filter:drop-shadow(0 8px 12px rgba(0,0,0,.25))">
+   ${blueLace(200,300)}
+   <div style="position:absolute;left:0;right:0;top:36%;text-align:center;color:#f3ede2">
+    <div class="serif" style="font-size:52px">${YEAR}</div>
+    <div class="script" style="font-size:26px;margin-top:4px">o ano de abalar</div>
+   </div>
+  </div>
+  ${chromeStar(48,12,"left:52%;top:268px")}${chromeStar(32,-18,"left:84%;top:4px")}
+ </div>
+ <div style="text-align:center;margin-top:18px">
+  <div class="script" style="font-size:40px;color:var(--red)">${esc(q.t.length<40?q.t:"praying for courage")}</div>
+  <div class="eyebrow" style="margin-top:6px">${q.t.length<40?"frase do dia · "+q.l:"coragem > perfeição"}</div>
+ </div>
+ <div style="display:flex;gap:10px;margin-top:22px">
+  <div class="card" style="flex:1;text-align:center;padding:12px"><div class="serif" style="font-size:30px">${goodDays()}</div><div class="eyebrow" style="margin-top:4px">dias bons</div></div>
+  <div class="card" style="flex:1;text-align:center;padding:12px"><div class="serif" style="font-size:30px">${pre?1:curCamp()+1}<span style="color:var(--mute)">/4</span></div><div class="eyebrow" style="margin-top:4px">acampamento</div></div>
+  <div class="card" style="flex:1;text-align:center;padding:12px;background:${ZEBRA} center/200px"><div style="background:var(--card);border-radius:10px;padding:4px 0"><div class="serif" style="font-size:30px">${fmtMoney(msum("money"))}</div><div class="eyebrow" style="margin-top:4px">caixinha</div></div></div>
+ </div>
+ <button class="btn" style="margin-top:18px" id="goHoje"><span>abrir o dia de hoje</span><span class="serif" style="font-size:22px">→</span></button>`;
+ $("#goHoje").onclick=()=>go("hoje");$("#polaroid").onclick=()=>pickPhoto();
+}
+
+function pickPhoto(){const i=document.createElement("input");i.type="file";i.accept="image/*";i.onchange=()=>{const f=i.files[0];if(!f)return;const img=new Image();img.onload=()=>{const c=document.createElement("canvas");const s=Math.min(1,700/Math.max(img.width,img.height));c.width=img.width*s;c.height=img.height*s;c.getContext("2d").drawImage(img,0,0,c.width,c.height);S.photo=c.toDataURL("image/jpeg",.82);save();render();toast("Foto da capa atualizada ✦")};img.src=URL.createObjectURL(f)};i.click()}
+
+let viewDate=null;
+function hoje(){const d=viewDate||today();const k=ds(d);const l=S.log[k]||{};const n=doneCount(k);const isToday=k===ds(today());
+ const q=quote();const money=msum("money"),goal=(S.metrics.find(m=>m.id==="money")||{}).goal||1;
+ const treino=S.habits.find(h=>/treino/i.test(h.name));
+ $("#view").innerHTML=`
+ <div class="eyebrow" style="display:flex;justify-content:space-between"><span id="prevD">‹ ${DOW[d.getDay()]} · ${d.getDate()} ${MON[d.getMonth()]}</span><span>${isToday?headerLine():`<span id="backT" style="color:var(--blue)">voltar pra hoje ›</span>`}</span></div>
+ <div style="display:flex;align-items:baseline;justify-content:space-between;margin-top:2px">
+  <span class="script" style="font-size:66px;color:var(--blue)">${isToday?"hoje":"esse dia"}</span>
+  <span class="serif" style="font-size:32px">${n}<span style="color:var(--mute)">/${S.habits.length}</span></span>
+ </div>
+ <div class="lace" data-lace="#f7f0e2" style="margin:6px -8px 0;padding:46px 48px 40px">
+  <div class="in" id="habits">${S.habits.map(h=>{const on=!!l[h.id];let det=h.detail||"";if(h.freq==="weekly")det=`${weekCount(h,d)}/${h.target} sem`+(h.detail?` · ${h.detail}`:"");
+   return `<div class="row ${on?'done':''}" data-h="${h.id}"><span class="ck ${on?'on':''}"></span><span class="l">${esc(h.name)}</span><small>${esc(det)}</small></div>`}).join("")||`<div class="small">Sem hábitos ainda. Crie em ajustes.</div>`}</div>
+ </div>
+ <div class="small" style="text-align:center;margin-top:8px">${isGood(k)?"✦ dia bom: mais um passo na montanha":`marque ${Math.max(0,Math.min(S.minHabits,S.habits.length)-n)} pra virar um passo na montanha`}</div>
+ <div class="grid2" style="margin-top:16px">
+  <div class="tile" style="background:var(--blue);color:#f3ede2">
+   <div class="eyebrow" style="color:#f3ede2;opacity:.8">${esc(treino?treino.name:"treinos")}</div>
+   <div class="serif" style="font-size:42px;margin-top:8px">${treino?weekCount(treino,d):0}<span style="opacity:.55">/${treino?treino.target:4}</span></div>
+   <div style="font:400 12px 'DM Sans';opacity:.85">nessa semana${treino&&streak(treino.id)>1?` · 🔥 ${streak(treino.id)}`:""}</div>
+   ${chromeStar(34,14,"right:-8px;top:-14px")}
+  </div>
+  <div class="tile" style="background:var(--pink);color:#f6ece0" id="addMoney">
+   <div class="eyebrow" style="opacity:.85;color:#f6ece0">caixinha · toque +</div>
+   <div class="serif" style="font-size:36px;margin-top:10px">${fmtMoney(money)}</div>
+   <div style="font:400 12px 'DM Sans';opacity:.75">de R$ ${fmtMoney(goal)} · ${Math.round(money/goal*100)}%</div>
+  </div>
+ </div>
+ <div style="margin:22px 4px 0"><div class="serif" style="font-size:19px;font-style:italic;line-height:1.25">"${esc(q.t)}"</div><div class="eyebrow" style="margin-top:6px">frase do dia · ${esc(q.l)}</div></div>`;
+ $("#habits").onclick=e=>{const r=e.target.closest(".row");if(!r)return;const L=dayLog(k);const was=isGood(k);L[r.dataset.h]=!L[r.dataset.h];if(!L[r.dataset.h])delete L[r.dataset.h];save();hoje();paintLace();
+  const c=document.querySelector(`[data-h="${r.dataset.h}"] .ck`);c&&c.classList.add("pop");if(!was&&isGood(k))toast("✦ dia bom! +1 passo na montanha")};
+ $("#prevD").onclick=()=>{const x=new Date(d);x.setDate(x.getDate()-1);viewDate=x;hoje();paintLace()};
+ const b=$("#backT");if(b)b.onclick=()=>{viewDate=null;hoje();paintLace()};
+ $("#addMoney").onclick=()=>addEntry("money");
+}
+
+function addEntry(id){const m=S.metrics.find(x=>x.id===id);if(!m)return;
+ sheet(`<div class="script" style="font-size:44px;color:var(--blue)">${esc(m.name.toLowerCase())}</div>
+  <label class="f">${m.kind==="sum"?"quanto entrou":"medida de hoje"} (${esc(m.unit)})</label><input id="v" type="number" inputmode="decimal" step="any" autofocus>
+  <label class="f">data</label><input id="dt" type="date" value="${ds(today())}">
+  <button class="btn" id="ok" style="margin-top:18px"><span>salvar</span><span class="serif">✓</span></button>`,
+ (box,close)=>{box.querySelector("#ok").onclick=()=>{const v=parseFloat(box.querySelector("#v").value.replace(",","."));if(isNaN(v))return toast("Digite um número");m.entries.push({d:box.querySelector("#dt").value,v});m.entries.sort((a,b)=>a.d<b.d?-1:1);save();close();render();toast("Anotado ✦")}})}
+
+function montanha(){const t=today();const g=goodDays();const di=t<START?0:Math.min(365,dayIndex(t));const cc=curCamp();
+ const W=340,H=440;
+ const trail="M40 420 C120 400 230 392 250 352 C270 312 90 322 80 282 C70 242 220 242 230 202 C238 168 130 172 140 137 C148 107 175 82 170 34";
+ const camp=S.camps[cc]||{milestones:[]};const md=camp.milestones.filter(x=>x.d).length;
+ $("#view").innerHTML=`
+ <div class="eyebrow">sua montanha · ${YEAR}</div>
+ <div style="display:flex;align-items:baseline;gap:10px;margin-top:6px"><span class="serif" style="font-size:56px">${g}</span><span class="script" style="font-size:36px;color:var(--blue)">passos dados</span></div>
+ <div class="small">${t<START?"a subida começa em 1º de janeiro":`${g} dias bons em ${di} dias do ano`}</div>
+ <div style="position:relative;margin:8px -20px 0;aspect-ratio:${W}/${H};background:linear-gradient(180deg,rgba(246,239,228,0) 0%,#f3e3e1 45%,#e9e4f2 100%)">
+ <svg id="mt" viewBox="0 0 ${W} ${H}" width="100%" height="100%" preserveAspectRatio="xMidYMax meet">
+  <defs><filter id="zf"><feTurbulence type="fractalNoise" baseFrequency="0.016 0.04" numOctaves="2" seed="4"/><feDisplacementMap in="SourceGraphic" scale="50"/></filter><pattern id="zb" width="420" height="300" patternUnits="userSpaceOnUse"><rect width="420" height="300" fill="#efe9dc"/><g filter="url(#zf)">${zebraPaths()}</g></pattern>
+  <clipPath id="front"><path d="M-10 ${H} L-10 300 C40 270 70 280 110 250 C150 220 190 240 230 270 C270 300 300 290 ${W+10} 270 L${W+10} ${H}Z"/></clipPath></defs>
+  <circle cx="62" cy="58" r="26" fill="#c63a2e"/>
+  <path d="M-10 ${H} L-10 180 L60 120 L110 140 L170 10 L215 70 L250 50 L${W+10} 160 L${W+10} ${H}Z" fill="#e7b9c3"/>
+  <path d="M-10 ${H} L-10 230 L70 170 L120 190 L170 32 L230 120 L275 100 L${W+10} 200 L${W+10} ${H}Z" fill="#1f3fd1"/>
+  <path d="M170 32 L150 95 L168 82 L182 100 L196 74 L230 120Z" fill="#f3ede2" opacity=".95"/>
+  <g clip-path="url(#front)"><rect x="-30" width="${W+60}" height="${H}" fill="url(#zb)"/></g>
+  <path d="${trail}" fill="none" stroke="#1c1a17" stroke-width="6" stroke-linecap="round" opacity=".35"/>
+  <path id="trail" d="${trail}" fill="none" stroke="#f3ede2" stroke-width="3" stroke-dasharray="1 7" stroke-linecap="round"/>
+  <path id="done" d="${trail}" fill="none" stroke="#c63a2e" stroke-width="5" stroke-linecap="round"/>
+  <g id="camps" font-family="Courier Prime" font-size="10.5" font-weight="700" fill="#f3ede2" stroke="#1c1a17" stroke-width="3" paint-order="stroke"></g>
+  <line x1="170" y1="34" x2="170" y2="-8" stroke="#1c1a17" stroke-width="2"/>
+  <path d="M170 -8 L208 1 L170 10Z" fill="#c63a2e" transform="translate(0,10)"/>
+  <text x="212" y="8" font-family="Courier Prime" font-size="11" fill="#1c1a17">topo: Ásia ✈</text>
+  <g id="you"></g>
+ </svg></div>
+ <div class="card" style="margin-top:12px">
+  <div class="eyebrow">acampamento ${cc+1} · ${esc(camp.months||"")}</div>
+  <div style="font:600 17px 'DM Sans';margin-top:4px">${esc(camp.title||"")}</div>
+  <div style="height:5px;border-radius:5px;background:var(--line);margin:10px 0 4px"><div style="width:${camp.milestones.length?md/camp.milestones.length*100:0}%;height:100%;border-radius:5px;background:var(--blue)"></div></div>
+  <div class="small">${md} de ${camp.milestones.length} marcos</div>
+  <div id="ms" style="margin-top:6px">${camp.milestones.map(m=>`<div class="row ${m.d?'done':''}" data-m="${m.id}"><span class="ck ${m.d?'on':''}"></span><span class="l">${esc(m.t)}</span></div>`).join("")}</div>
+ </div>
+ <h2 class="sec">todos os acampamentos</h2>
+ ${S.camps.map((c,i)=>`<div class="row" style="${i===cc?'':'opacity:.75'}"><span class="serif" style="font-size:22px;width:26px">${i+1}</span><span class="l" style="flex:1">${esc(c.title)}</span><small>${esc(c.months)} · ${c.milestones.filter(x=>x.d).length}/${c.milestones.length}</small></div>`).join("")}`;
+ // posiciona
+ const p=$("#trail");const L=p.getTotalLength();const frac=Math.min(1,g/365);
+ const dn=$("#done");dn.setAttribute("stroke-dasharray",`${L*frac} ${L}`);
+ const cg=$("#camps");[.25,.5,.75].forEach((f,i)=>{const pt=p.getPointAtLength(L*f);const reached=frac>=f;cg.insertAdjacentHTML("beforeend",`<circle cx="${pt.x}" cy="${pt.y}" r="6" fill="${reached?'#c63a2e':'#1c1a17'}" stroke="#f3ede2" stroke-width="2"/><text x="${pt.x+(pt.x>170?-62:12)}" y="${pt.y-10}">acamp. ${i+1}</text>`)});
+ const yp=p.getPointAtLength(L*frac);
+ $("#you").innerHTML=`<g transform="translate(${yp.x-16},${yp.y-17})">${chromeStar(32).replace("<svg class='star' style='","<svg width='32' height='32' style='")}</g><rect x="${Math.min(W-118,Math.max(8,yp.x-55))}" y="${yp.y-46}" width="110" height="24" rx="12" fill="#c63a2e" stroke="#f3ede2" stroke-width="1.5"/><text x="${Math.min(W-118,Math.max(8,yp.x-55))+55}" y="${yp.y-30}" text-anchor="middle" font-family="DM Sans" font-weight="600" font-size="11" fill="#f3ede2">você · ${g} passos</text>`;
+ $("#ms").onclick=e=>{const r=e.target.closest(".row");if(!r)return;const m=camp.milestones.find(x=>x.id===r.dataset.m);m.d=!m.d;save();montanha();if(m.d)toast("Marco conquistado ✦")};
+}
+
+function spark(es){if(es.length<2)return"";const v=es.map(e=>e.v);const mn=Math.min(...v),mx=Math.max(...v),r=mx-mn||1;const pts=v.map((x,i)=>`${i/(v.length-1)*300},${32-(x-mn)/r*28}`).join(" ");return `<svg class="spark" viewBox="0 0 300 36" preserveAspectRatio="none"><polyline points="${pts}" fill="none" stroke="#1f3fd1" stroke-width="2.5" vector-effect="non-scaling-stroke"/></svg>`}
+function registros(){
+ const sums=S.metrics.filter(m=>m.kind==="sum"),lasts=S.metrics.filter(m=>m.kind!=="sum");
+ const of=S.outfit;const ost=of.history.length?of.history[of.history.length-1].s:null;
+ $("#view").innerHTML=`
+ <div class="eyebrow">registros</div>
+ <div class="script" style="font-size:60px;color:var(--blue);margin-top:4px">os números</div>
+ <div class="grid2" style="margin-top:10px">${sums.map((m,i)=>{const s=m.entries.reduce((a,e)=>a+e.v,0);return `<div class="tile" data-add="${m.id}" style="background:${i%2?`var(--pink);color:#f6ece0`:`var(--blue);color:#f3ede2`}">
+  <div class="eyebrow" style="color:#f3ede2;opacity:.85">${esc(m.name)} · +</div>
+  <div class="serif" style="font-size:34px;margin-top:10px">${m.unit==="R$"?fmtMoney(s):s.toLocaleString("pt-BR")}${m.unit!=="R$"?`<span style="font-size:18px"> ${esc(m.unit)}</span>`:""}</div>
+  <div style="font:400 12px 'DM Sans';opacity:.8">${m.goal?`meta ${m.unit==="R$"?"R$ "+fmtMoney(m.goal):m.goal+" "+m.unit} · ${Math.round(s/m.goal*100)}%`:""}</div></div>`}).join("")}</div>
+ <h2 class="sec">corpo</h2>
+ <div class="card" style="padding:6px 16px">${lasts.map(m=>{const v=mlast(m);const f=m.entries[0]?m.entries[0].v:null;const dl=v!=null&&f!=null?v-f:null;
+  return `<div style="padding:12px 0;border-bottom:1px dashed var(--line)" data-add="${m.id}"><div style="display:flex;align-items:baseline;justify-content:space-between"><span style="font:500 15px 'DM Sans'">${esc(m.name)}</span><span><span class="serif" style="font-size:24px">${v!=null?v.toLocaleString("pt-BR"):"—"}</span> <span class="small">${esc(m.unit)}${dl?` · ${dl>0?"+":""}${dl.toLocaleString("pt-BR",{maximumFractionDigits:1})} desde o início`:""}</span></span></div>${spark(m.entries)}<div class="small" style="margin-top:2px">toque pra anotar${m.goal?` · meta ${m.goal} ${esc(m.unit)}`:""}</div></div>`}).join("")}</div>
+ <h2 class="sec">${esc(of.name)}</h2>
+ <div class="card" style="background:${STRIPES} 0 0/300px 100%;padding:9px"><div style="background:var(--card);border-radius:12px;padding:14px">
+  <div style="font:500 14px 'DM Sans'">Como a roupa-teste ficou hoje?</div>
+  <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap" id="outfit">${["não fecha","quase","serviu!","folgada ✦"].map(s=>`<button class="chip ${ost===s?'on':''}" data-s="${s}">${s}</button>`).join("")}</div>
+  <div class="small" style="margin-top:10px">${of.history.length?`último teste: ${of.history[of.history.length-1].d.split("-").reverse().slice(0,2).join("/")} · ${of.history.length} testes`:"faça o teste uma vez por mês"}</div>
+ </div></div>`;
+ document.querySelectorAll("[data-add]").forEach(e=>e.onclick=()=>addEntry(e.dataset.add));
+ $("#outfit").onclick=e=>{const b=e.target.closest("button");if(!b)return;of.history.push({d:ds(today()),s:b.dataset.s});save();registros();toast(b.dataset.s==="serviu!"?"AAAA serviu ✦✦✦":"Anotado")};
+}
+
+function ajustes(){
+ $("#view").innerHTML=`
+ <div class="eyebrow">ajustes</div>
+ <div class="script" style="font-size:60px;color:var(--blue);margin-top:4px">do seu jeito</div>
+ <h2 class="sec">hábitos</h2>
+ <div class="card" style="padding:4px 16px">${S.habits.map(h=>`<div class="row" data-eh="${h.id}"><span class="l" style="flex:1">${esc(h.name)}</span><small>${h.freq==="daily"?"todo dia":h.target+"x/sem"}${h.detail?" · "+esc(h.detail):""} ›</small></div>`).join("")}
+  <div class="row" id="newH" style="color:var(--blue)">+ novo hábito</div></div>
+ <label class="f">quantos hábitos fazem um "dia bom" (um passo na montanha)</label>
+ <input id="minH" type="number" min="1" value="${S.minHabits}">
+ <h2 class="sec">acampamentos e marcos</h2>
+ <div class="card" style="padding:4px 16px">${S.camps.map((c,i)=>`<div class="row" data-ec="${c.id}"><span class="serif" style="font-size:20px;width:22px">${i+1}</span><span class="l" style="flex:1">${esc(c.title)}</span><small>${c.milestones.length} marcos ›</small></div>`).join("")}</div>
+ <h2 class="sec">metas dos números</h2>
+ <div class="card" style="padding:4px 16px">${S.metrics.map(m=>`<div class="row" data-em="${m.id}"><span class="l" style="flex:1">${esc(m.name)}</span><small>${m.goal!=null?`meta ${m.goal} ${esc(m.unit)}`:"sem meta"} ›</small></div>`).join("")}
+  <div class="row" id="newM" style="color:var(--blue)">+ novo número pra acompanhar</div></div>
+ <h2 class="sec">capa</h2>
+ <div class="card" style="padding:4px 16px"><div class="row" id="ph"><span class="l" style="flex:1">Foto da polaroid</span><small>${S.photo?"trocar":"escolher"} ›</small></div>
+  <div class="row"><span class="l" style="flex:none">Legenda</span><input id="cap" value="${esc(S.photoCaption||"eu & as meninas")}" style="border:none;text-align:right;padding:6px 0;background:transparent"></div>
+  <div class="row"><span class="l" style="flex:none">Seu nome</span><input id="nm" value="${esc(S.name)}" style="border:none;text-align:right;padding:6px 0;background:transparent"></div></div>
+ <h2 class="sec">frases do dia (uma por linha · "frase | idioma")</h2>
+ <textarea id="qs" rows="7">${esc(S.quotes.map(q=>q.t+" | "+q.l).join("\n"))}</textarea>
+ <h2 class="sec">backup</h2>
+ <div class="small" style="margin-bottom:10px">Tudo fica só neste celular. Faça um backup de vez em quando: se apagar os dados do Safari, perde tudo.</div>
+ <div style="display:flex;gap:10px"><button class="chip" id="exp">exportar backup</button><button class="chip" id="imp">importar backup</button></div>
+ <div style="margin-top:30px;text-align:center"><button class="del" id="reset">apagar tudo e recomeçar</button></div>
+ <div class="small" style="text-align:center;margin-top:10px">Diário de bordo 2027 · v1</div>`;
+ $("#minH").onchange=e=>{S.minHabits=Math.max(1,parseInt(e.target.value)||1);save()};
+ $("#cap").onchange=e=>{S.photoCaption=e.target.value;save()};
+ $("#nm").onchange=e=>{S.name=e.target.value;save()};
+ $("#qs").onchange=e=>{S.quotes=e.target.value.split("\n").map(x=>x.trim()).filter(Boolean).map(x=>{const[t,l]=x.split("|");return{t:t.trim(),l:(l||"").trim()}});save();toast("Frases salvas")};
+ $("#ph").onclick=pickPhoto;
+ document.querySelectorAll("[data-eh]").forEach(e=>e.onclick=()=>editHabit(S.habits.find(h=>h.id===e.dataset.eh)));
+ $("#newH").onclick=()=>editHabit(null);
+ document.querySelectorAll("[data-ec]").forEach(e=>e.onclick=()=>editCamp(S.camps.find(c=>c.id===e.dataset.ec)));
+ document.querySelectorAll("[data-em]").forEach(e=>e.onclick=()=>editMetric(S.metrics.find(m=>m.id===e.dataset.em)));
+ $("#newM").onclick=()=>editMetric(null);
+ $("#exp").onclick=()=>{const b=new Blob([JSON.stringify(S)],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=`diario2027-backup-${ds(today())}.json`;a.click()};
+ $("#imp").onclick=()=>{const i=document.createElement("input");i.type="file";i.accept="application/json,.json";i.onchange=async()=>{try{const d=JSON.parse(await i.files[0].text());if(!d.habits)throw 0;S=d;save();render();toast("Backup restaurado ✦")}catch(e){toast("Arquivo inválido")}};i.click()};
+ $("#reset").onclick=()=>sheet(`<div style="font:600 17px 'DM Sans'">Apagar tudo?</div><div class="small" style="margin:8px 0 16px">Hábitos, registros e marcos voltam pro padrão. Não dá pra desfazer, a não ser com um backup.</div><button class="btn" id="y" style="background:var(--red)"><span>apagar tudo</span><span></span></button>`,(b,c)=>{b.querySelector("#y").onclick=()=>{S=defaults();save();c();render()}});
+}
+function editHabit(h){const n=!h;h=h||{id:uid(),name:"",detail:"",freq:"weekly",target:3};
+ sheet(`<div class="script" style="font-size:44px;color:var(--blue)">${n?"novo hábito":"editar"}</div>
+ <label class="f">nome</label><input id="n" value="${esc(h.name)}" placeholder="ex: Pilates">
+ <label class="f">detalhe (onde, quanto…)</label><input id="d" value="${esc(h.detail)}" placeholder="ex: Bio Ritmo, 1h">
+ <label class="f">frequência</label><div style="display:flex;gap:8px" id="fq"><button class="chip ${h.freq==="daily"?'on':''}" data-f="daily">todo dia</button><button class="chip ${h.freq==="weekly"?'on':''}" data-f="weekly">x vezes por semana</button></div>
+ <div id="tg" style="${h.freq==="weekly"?'':'display:none'}"><label class="f">vezes por semana</label><input id="t" type="number" min="1" max="7" value="${h.target}"></div>
+ <button class="btn" id="ok" style="margin-top:18px"><span>salvar</span><span class="serif">✓</span></button>
+ ${n?"":`<div style="text-align:center;margin-top:12px"><button class="del" id="rm">remover hábito</button></div>`}`,(b,close)=>{
+  let f=h.freq;b.querySelector("#fq").onclick=e=>{const x=e.target.closest("button");if(!x)return;f=x.dataset.f;b.querySelectorAll("#fq button").forEach(y=>y.classList.toggle("on",y===x));b.querySelector("#tg").style.display=f==="weekly"?"":"none"};
+  b.querySelector("#ok").onclick=()=>{const nm=b.querySelector("#n").value.trim();if(!nm)return toast("Dá um nome pro hábito");Object.assign(h,{name:nm,detail:b.querySelector("#d").value.trim(),freq:f,target:f==="daily"?7:Math.min(7,Math.max(1,parseInt(b.querySelector("#t").value)||1))});if(n)S.habits.push(h);save();close();render()};
+  const rm=b.querySelector("#rm");if(rm)rm.onclick=()=>{S.habits=S.habits.filter(x=>x!==h);save();close();render()}})}
+function editCamp(c){sheet(`<div class="script" style="font-size:44px;color:var(--blue)">acampamento</div>
+ <label class="f">nome da fase</label><input id="n" value="${esc(c.title)}"><label class="f">meses</label><input id="mo" value="${esc(c.months)}">
+ <label class="f">marcos (um por linha)</label><textarea id="ms" rows="6">${esc(c.milestones.map(m=>m.t).join("\n"))}</textarea>
+ <button class="btn" id="ok" style="margin-top:18px"><span>salvar</span><span class="serif">✓</span></button>`,(b,close)=>{b.querySelector("#ok").onclick=()=>{c.title=b.querySelector("#n").value;c.months=b.querySelector("#mo").value;const lines=b.querySelector("#ms").value.split("\n").map(x=>x.trim()).filter(Boolean);c.milestones=lines.map(t=>c.milestones.find(m=>m.t===t)||{id:uid(),t,d:false});save();close();render()}})}
+function editMetric(m){const n=!m;m=m||{id:uid(),name:"",unit:"",kind:"last",goal:null,entries:[]};
+ sheet(`<div class="script" style="font-size:44px;color:var(--blue)">${n?"novo número":esc(m.name.toLowerCase())}</div>
+ <label class="f">nome</label><input id="n" value="${esc(m.name)}"><label class="f">unidade</label><input id="u" value="${esc(m.unit)}" placeholder="kg, cm, R$, h…">
+ <label class="f">tipo</label><div style="display:flex;gap:8px" id="k"><button class="chip ${m.kind==="sum"?'on':''}" data-k="sum">vai somando</button><button class="chip ${m.kind!=="sum"?'on':''}" data-k="last">medida (vale a última)</button></div>
+ <label class="f">meta (opcional)</label><input id="g" type="number" step="any" value="${m.goal??""}">
+ ${m.entries.length?`<label class="f">registros</label><div class="card" style="padding:4px 14px;max-height:200px;overflow:auto">${m.entries.map((e,i)=>`<div class="row"><span class="l" style="flex:1">${e.d.split("-").reverse().join("/")}</span><small>${e.v.toLocaleString("pt-BR")} ${esc(m.unit)}</small><button class="del" data-i="${i}">×</button></div>`).join("")}</div>`:""}
+ <button class="btn" id="ok" style="margin-top:18px"><span>salvar</span><span class="serif">✓</span></button>
+ ${n||["money","study"].includes(m.id)?"":`<div style="text-align:center;margin-top:12px"><button class="del" id="rm">remover</button></div>`}`,(b,close)=>{
+  let k=m.kind;b.querySelector("#k").onclick=e=>{const x=e.target.closest("button");if(!x)return;k=x.dataset.k;b.querySelectorAll("#k button").forEach(y=>y.classList.toggle("on",y===x))};
+  b.querySelectorAll("[data-i]").forEach(x=>x.onclick=()=>{m.entries.splice(+x.dataset.i,1);save();close();editMetric(m)});
+  b.querySelector("#ok").onclick=()=>{const nm=b.querySelector("#n").value.trim();if(!nm)return toast("Dá um nome");const gv=parseFloat(b.querySelector("#g").value);Object.assign(m,{name:nm,unit:b.querySelector("#u").value.trim(),kind:k,goal:isNaN(gv)?null:gv});if(n)S.metrics.push(m);save();close();render()};
+  const rm=b.querySelector("#rm");if(rm)rm.onclick=()=>{S.metrics=S.metrics.filter(x=>x!==m);save();close();render()}})}
+
+render();
+if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js");
+</script>
+</body>
+</html>
