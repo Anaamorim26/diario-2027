@@ -22,7 +22,7 @@ body{font-family:'DM Sans',system-ui,sans-serif;color:var(--ink);overflow:hidden
 background-image:url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3'/%3E%3CfeColorMatrix values='0 0 0 0 .4 0 0 0 0 .35 0 0 0 0 .3 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23n)'/%3E%3C/svg%3E")}
 #view{position:absolute;inset:0;bottom:calc(64px + var(--safe-b));overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;padding:calc(var(--safe-t) + 18px) 20px 30px}
 nav{position:fixed;left:0;right:0;bottom:0;height:calc(64px + var(--safe-b));padding-bottom:var(--safe-b);display:flex;justify-content:space-around;align-items:center;background:rgba(243,237,226,.94);backdrop-filter:blur(10px);border-top:1px solid var(--line);z-index:50}
-nav button{background:none;border:none;font:400 12px 'Courier Prime',monospace;letter-spacing:.04em;color:var(--mute);padding:10px 6px}
+nav button{background:none;border:none;font:400 11.5px 'Courier Prime',monospace;letter-spacing:0;color:var(--mute);padding:10px 2px}
 nav button.on{color:var(--ink);font-weight:700}
 nav button.on::before{content:"✦ ";color:var(--blue)}
 .mono{font-family:'Courier Prime',monospace}
@@ -41,6 +41,8 @@ nav button.on::before{content:"✦ ";color:var(--blue)}
 .bd.fut{background:none;box-shadow:inset 0 0 0 1px #d6cdbd}.bd.x{visibility:hidden}
 .bd.hj{box-shadow:0 0 0 1.5px var(--card),0 0 0 3px var(--red)}
 .semline{height:1px;margin:6px 0 6px 30px;background:repeating-linear-gradient(90deg,#cfc6b6 0 3px,transparent 3px 6px)}
+.card.paper{background-color:#fdfbf6;background-image:linear-gradient(90deg,transparent 22px,#f2a9a3 22px,#f2a9a3 23.5px,transparent 23.5px)}
+.card.paper .row{border-bottom:1px solid #dfe6f6}
 .card{background:var(--card);border-radius:18px;padding:16px;box-shadow:0 4px 14px rgba(40,30,20,.06)}
 .row{display:flex;align-items:center;gap:11px;min-height:44px;font:500 15px 'DM Sans';border-bottom:1px dashed var(--line)}
 .row:last-child{border-bottom:none}
@@ -97,18 +99,37 @@ function defaults(){return{
   {id:uid(),title:"Subir o nível",months:"jul–set",milestones:[{id:uid(),t:"Roupa-teste servindo",d:false},{id:uid(),t:"Metade da caixinha",d:false}]},
   {id:uid(),title:"USP + projeto novo",months:"out–dez",milestones:[{id:uid(),t:"Processo do mestrado",d:false},{id:uid(),t:"Fechar o ano fora do projeto atual",d:false}]}],
  metrics:[
-  {id:"money",name:"Caixinha",unit:"R$",kind:"sum",goal:50000,entries:[]},
+  {id:"money",name:"Caixinha",unit:"R$",kind:"balance",start:null,goal:null,entries:[]},
   {id:"study",name:"Horas de estudo",unit:"h",kind:"sum",goal:300,entries:[]},
   {id:"weight",name:"Peso",unit:"kg",kind:"last",goal:null,entries:[]},
   {id:"waist",name:"Cintura",unit:"cm",kind:"last",goal:null,entries:[]},
   {id:"hip",name:"Quadril",unit:"cm",kind:"last",goal:null,entries:[]}],
  outfit:{name:"Roupa-teste",history:[]},
- gym:defaultGym()
+ gym:defaultGym(),
+ big:defaultBig(),summit:250,notes:{todos:[],pages:[]},bodyPhotos:[],coverFilter:"rosa",lastBackup:null
 }}
+function defaultBig(){return{title:"Me sentir bem pra marcar a Ásia",sub:"Vietnã · Indonésia",decideBy:"2027-06-30",checks:[],booked:false}}
 function defaultGym(){return[{id:uid(),name:"Leg press",entries:[]},{id:uid(),name:"Cadeira extensora",entries:[]},{id:uid(),name:"Puxada alta",entries:[]},{id:uid(),name:"Supino",entries:[]}]}
-let S;try{S=JSON.parse(localStorage.getItem(KEY))||defaults()}catch(e){S=defaults()}
-if(!S.gym)S.gym=defaultGym();S.habits.forEach(h=>{if(h.freq==="days"&&!h.days)h.days=[];});
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast("Sem espaço: tente uma foto menor")}};
+/* guardar: localStorage + cópia no IndexedDB (fotos ficam só no IndexedDB) */
+const IDB=(()=>{let dbp;const db=()=>dbp||(dbp=new Promise((ok,ko)=>{const r=indexedDB.open("diario2027",1);r.onupgradeneeded=()=>{r.result.createObjectStore("kv");r.result.createObjectStore("photos")};r.onsuccess=()=>ok(r.result);r.onerror=()=>ko(r.error)}));
+ const tx=(st,mode,fn)=>db().then(d=>new Promise((ok,ko)=>{const t=d.transaction(st,mode);const q=fn(t.objectStore(st));t.oncomplete=()=>ok(q&&q.result);t.onerror=()=>ko(t.error)}));
+ return{get:(st,k)=>tx(st,"readonly",o=>o.get(k)),put:(st,k,v)=>tx(st,"readwrite",o=>o.put(v,k)),del:(st,k)=>tx(st,"readwrite",o=>o.delete(k)),all:st=>db().then(d=>new Promise((ok,ko)=>{const out={};const t=d.transaction(st);const c=t.objectStore(st).openCursor();c.onsuccess=()=>{const x=c.result;if(x){out[x.key]=x.value;x.continue()}};t.oncomplete=()=>ok(out);t.onerror=()=>ko(t.error)}))}})();
+let S;const PH={};// fotos na memória: id -> dataURL
+function migrate(){const d=defaults();
+ if(!S.gym)S.gym=defaultGym();S.habits.forEach(h=>{if(h.freq==="days"&&!h.days)h.days=[];});
+ if(!S.big)S.big=defaultBig();if(!S.summit)S.summit=250;if(!S.notes)S.notes={todos:[],pages:[]};if(!S.bodyPhotos)S.bodyPhotos=[];if(!S.coverFilter)S.coverFilter="rosa";if(S.lastBackup===undefined)S.lastBackup=null;
+ const m=S.metrics.find(x=>x.id==="money");if(m&&m.kind==="sum"&&!m.entries.length){m.kind="balance";m.start=null;m.goal=null}}
+let saveFail=false;
+const save=()=>{const j=JSON.stringify(S);try{localStorage.setItem(KEY,j);saveFail=false}catch(e){if(!saveFail)toast("⚠ não consegui salvar no celular: faça um backup");saveFail=true}IDB.put("kv","S",j).catch(()=>{})};
+async function boot(){
+ try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){S=null}
+ if(!S||!S.habits){try{const j=await IDB.get("kv","S");if(j)S=JSON.parse(j)}catch(e){}}
+ if(!S||!S.habits)S=defaults();
+ migrate();
+ try{Object.assign(PH,await IDB.all("photos"))}catch(e){}
+ if(S.photo&&S.photo.startsWith("data:")){try{await IDB.put("photos","cover",S.photo);PH.cover=S.photo;S.photo="idb:cover"}catch(e){}}
+ save();if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
+ render()}
 
 /* ================= datas ================= */
 const pad=n=>String(n).padStart(2,"0");
@@ -129,6 +150,9 @@ function weekCount(h,d){const s=weekStart(d);let n=0;for(let i=0;i<7;i++){const 
 function goodDays(){let n=0;for(const k in S.log){const d=parse(k);if(d>=START&&d.getFullYear()===YEAR&&isGood(k))n++}return n}
 function streak(hid){let n=0;const d=today();if(!(S.log[ds(d)]||{})[hid])d.setDate(d.getDate()-1);while((S.log[ds(d)]||{})[hid]){n++;d.setDate(d.getDate()-1)}return n}
 const msum=id=>{const m=S.metrics.find(x=>x.id===id);return m?m.entries.reduce((a,e)=>a+e.v,0):0};
+const mval=m=>m.kind==="sum"?m.entries.reduce((a,e)=>a+e.v,0):(m.entries.length?m.entries[m.entries.length-1].v:(m.kind==="balance"?m.start:null));
+const mpct=m=>{const v=mval(m);if(m.goal==null||v==null)return null;if(m.kind==="balance"){const s0=m.start??0;return m.goal===s0?100:Math.max(0,Math.round((v-s0)/(m.goal-s0)*100))}return Math.round(v/m.goal*100)};
+const money=()=>S.metrics.find(x=>x.id==="money");
 const mlast=m=>m.entries.length?m.entries[m.entries.length-1].v:null;
 function curCamp(){const t=today();if(t<START)return 0;return Math.min(3,Math.floor(t.getMonth()/3))}
 function quote(){const q=S.quotes;if(!q.length)return{t:"",l:""};const i=Math.floor((today()-new Date(2026,0,1))/864e5)%q.length;return q[(i+q.length)%q.length]}
@@ -174,30 +198,32 @@ const ZEBRA=zebraPat(),STRIPES=stripePat(["#ef2b22","#f1ece2","#1f3fd1","#e7a83a
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function toast(t){const e=document.createElement("div");e.className="toast";e.textContent=t;document.body.appendChild(e);setTimeout(()=>e.remove(),2300)}
-function sheet(html,onMount){const e=document.createElement("div");e.className="sheet";e.innerHTML=`<div class="box">${html}</div>`;e.addEventListener("click",ev=>{if(ev.target===e)e.remove()});document.body.appendChild(e);onMount&&onMount(e.querySelector(".box"),()=>e.remove());return e}
+function sheet(html,onMount){const e=document.createElement("div");e.className="sheet";e.innerHTML=`<div class="box">${html}</div>`;e.addEventListener("click",ev=>{if(ev.target===e){e.remove();e.onclose&&e.onclose()}});document.body.appendChild(e);onMount&&onMount(e.querySelector(".box"),()=>e.remove());return e}
 function paintLace(){document.querySelectorAll("[data-lace]").forEach(el=>{el.querySelector("svg.lbg")?.remove();el.insertAdjacentHTML("afterbegin",laceSVG(el.clientWidth,el.clientHeight,el.dataset.lace||"#f7f0e2"))})}
 window.addEventListener("resize",()=>paintLace());
 
 /* ================= telas ================= */
-const TABS=[["capa","capa"],["hoje","hoje"],["montanha","montanha"],["registros","registros"],["ajustes","ajustes"]];
-let tab=sessionStorage.getItem("tab")||"capa";
-function go(t){tab=t;sessionStorage.setItem("tab",t);render();$("#view").scrollTop=0}
+const TABS=[["hoje","hoje"],["montanha","montanha"],["caderno","caderno"],["registros","registros"],["capa","capa"],["ajustes","ajustes"]];
+let tab=new URLSearchParams(location.search).get("tab")||"hoje";// abre sempre no dia de hoje
+function go(t){tab=t;if(t==="montanha")selCamp=null;render();$("#view").scrollTop=0}
 function nav(){$("#nav").innerHTML=TABS.map(([k,l])=>`<button data-tab="${k}" class="${k===tab?'on':''}">${l}</button>`).join("")}
 $("#nav").addEventListener("click",e=>{const b=e.target.closest("button");if(b)go(b.dataset.tab)});
 
-function render(){nav();({capa,hoje,montanha,registros,ajustes})[tab]();requestAnimationFrame(paintLace)}
+function render(){nav();({capa,hoje,montanha,caderno,registros,ajustes})[tab]();requestAnimationFrame(paintLace)}
 
+function backupDue(){if(!S.lastBackup)return Object.keys(S.log).length>0||S.notes.todos.length>0;return (today()-parse(S.lastBackup))/864e5>=7}
 function headerLine(){const t=today();const di=dayIndex(t);return t<START?`faltam ${Math.ceil((START-t)/864e5)} dias pra largada`:`dia ${di} / 365`}
 
 function capa(){const t=today();const pre=t<START;const q=quote();
- const photo=S.photo?`background:url(${S.photo}) center/cover`:`background:radial-gradient(circle at 35% 35%,#f7b6cb,#e8578a 60%,#b8325f)`;
+ const csrc=PH.cover||(S.photo&&S.photo.startsWith('data:')?S.photo:null);const rosa=S.coverFilter!=="original";
+ const photo=csrc?`background:url(${csrc}) center/cover`:`background:radial-gradient(circle at 35% 35%,#f7b6cb,#e8578a 60%,#b8325f)`;
  $("#view").innerHTML=`
  <div style="margin:-18px -20px 0;height:34px;background:${STRIPES} 0 0/300px 100%"></div>
  <div class="eyebrow" style="display:flex;justify-content:space-between;margin-top:14px"><span>vol. ${YEAR}</span><span>${headerLine()}</span></div>
  <div style="position:relative;height:330px;width:340px;max-width:100%;margin:10px auto 0">
   <div style="position:absolute;left:166px;top:22px;width:150px;padding:8px 8px 30px;background:#fbf8f2;transform:rotate(7deg);box-shadow:0 6px 14px rgba(0,0,0,.18)" id="polaroid">
-   <div style="aspect-ratio:1/1.05;${photo};filter:${S.photo?'grayscale(1) contrast(1.05)':'none'};position:relative">
-    ${S.photo?`<div style="position:absolute;inset:0;background:var(--duo);mix-blend-mode:screen;opacity:.9"></div><div style="position:absolute;inset:0;background:#d23f70;mix-blend-mode:multiply;opacity:.35"></div>`:`<div style="position:absolute;inset:0;display:flex;align-items:flex-end;justify-content:flex-end;text-align:right;padding:8px;font:700 10.5px/1.3 'Courier Prime';color:#fff6e8">toque pra pôr<br>sua foto ✦</div>`}
+   <div style="aspect-ratio:1/1.05;${photo};filter:${csrc&&rosa?'grayscale(1) contrast(1.05)':'none'};position:relative">
+    ${csrc?(rosa?`<div style="position:absolute;inset:0;background:var(--duo);mix-blend-mode:screen;opacity:.9"></div><div style="position:absolute;inset:0;background:#d23f70;mix-blend-mode:multiply;opacity:.35"></div>`:""):`<div style="position:absolute;inset:0;display:flex;align-items:flex-end;justify-content:flex-end;text-align:right;padding:8px;font:700 10.5px/1.3 'Courier Prime';color:#fff6e8">toque pra pôr<br>sua foto ✦</div>`}
    </div>
    <div class="script" style="font-size:22px;text-align:center;margin-top:6px">${esc(S.photoCaption||"eu & as meninas")}</div>
    <div style="position:absolute;top:-10px;left:36%;width:34%;height:20px;background:rgba(240,228,200,.8);transform:rotate(-4deg)"></div>
@@ -215,20 +241,34 @@ function capa(){const t=today();const pre=t<START;const q=quote();
   <div class="script" style="font-size:40px;color:#14a596">${esc(q.t.length<40?q.t:"praying for courage")}</div>
   <div class="eyebrow" style="margin-top:6px">${q.t.length<40?"frase do dia · "+q.l:"coragem > perfeição"}</div>
  </div>
- <div style="display:flex;gap:10px;margin-top:22px">
+ ${bigCard(false)}
+ <div style="display:flex;gap:10px;margin-top:14px">
   <div class="card" style="flex:1;text-align:center;padding:12px;background:var(--hot)"><div class="serif" style="font-size:30px;color:var(--yellow)">${goodDays()}</div><div class="eyebrow" style="margin-top:4px;color:#fff6e8">dias bons</div></div>
   <div class="card" style="flex:1;text-align:center;padding:12px;background:var(--aqua)"><div class="serif" style="font-size:30px;color:#10302c">${pre?1:curCamp()+1}<span style="opacity:.5">/4</span></div><div class="eyebrow" style="margin-top:4px;color:#10302c">acampamento</div></div>
-  <div class="card" style="flex:1;text-align:center;padding:12px;background:${MOSAIC} 0 0/120px"><div style="background:var(--card);border-radius:10px;padding:4px 0"><div class="serif" style="font-size:30px">${fmtMoney(msum("money"))}</div><div class="eyebrow" style="margin-top:4px">caixinha</div></div></div>
+  <div class="card" style="flex:1;text-align:center;padding:12px;background:${MOSAIC} 0 0/120px"><div style="background:var(--card);border-radius:10px;padding:4px 0"><div class="serif" style="font-size:30px">${money()&&mval(money())!=null?fmtMoney(mval(money())):"–"}</div><div class="eyebrow" style="margin-top:4px">caixinha</div></div></div>
  </div>
  <button class="btn" style="margin-top:18px" id="goHoje"><span>abrir o dia de hoje</span><span class="serif" style="font-size:22px">→</span></button>`;
- $("#goHoje").onclick=()=>go("hoje");$("#polaroid").onclick=()=>pickPhoto();
+ $("#goHoje").onclick=()=>go("hoje");$("#bigC").onclick=bigSheet;$("#polaroid").onclick=()=>coverSheet();
 }
 
-function pickPhoto(){const i=document.createElement("input");i.type="file";i.accept="image/*";i.onchange=()=>{const f=i.files[0];if(!f)return;const img=new Image();img.onload=()=>{const c=document.createElement("canvas");const s=Math.min(1,700/Math.max(img.width,img.height));c.width=img.width*s;c.height=img.height*s;c.getContext("2d").drawImage(img,0,0,c.width,c.height);S.photo=c.toDataURL("image/jpeg",.82);save();render();toast("Foto da capa atualizada ✦")};img.src=URL.createObjectURL(f)};i.click()}
+/* no iPhone o input precisa estar na página, senão a escolha some */
+function pickFile(accept,cb){const i=document.createElement("input");i.type="file";i.accept=accept;i.style.cssText="position:fixed;left:-9999px;opacity:0";document.body.appendChild(i);
+ i.addEventListener("change",()=>{const f=i.files&&i.files[0];i.remove();if(f)cb(f)});i.click()}
+async function shrink(f,max){let src,w,h;
+ try{if(window.createImageBitmap){src=await createImageBitmap(f,{imageOrientation:"from-image"});w=src.width;h=src.height}}catch(e){src=null}
+ if(!src){src=await new Promise((ok,ko)=>{const im=new Image();im.onload=()=>ok(im);im.onerror=()=>ko(new Error("img"));im.src=URL.createObjectURL(f)});w=src.naturalWidth;h=src.naturalHeight}
+ const k=Math.min(1,max/Math.max(w,h));const c=document.createElement("canvas");c.width=Math.round(w*k);c.height=Math.round(h*k);c.getContext("2d").drawImage(src,0,0,c.width,c.height);return c.toDataURL("image/jpeg",.84)}
+async function storePhoto(id,data){PH[id]=data;try{await IDB.put("photos",id,data);return true}catch(e){toast("⚠ não consegui guardar a foto");return false}}
+function pickPhoto(){pickFile("image/*",async f=>{try{const d=await shrink(f,900);await storePhoto("cover",d);S.photo="idb:cover";save();render();toast("Foto da capa atualizada ✦")}catch(e){toast("Não consegui abrir essa foto. Tenta outra ou tira um print dela")}})}
+function coverSheet(){sheet(`<div class="script" style="font-size:44px;color:var(--blue)">foto da capa</div>
+ <button class="btn" id="tr" style="margin-top:8px"><span>${PH.cover?"trocar foto":"escolher foto"}</span><span class="serif">→</span></button>
+ <label class="f">filtro</label><div style="display:flex;gap:8px" id="fl"><button class="chip ${S.coverFilter!=="original"?"on":""}" data-f="rosa">rosa duotone</button><button class="chip ${S.coverFilter==="original"?"on":""}" data-f="original">foto original</button></div>`,(b,close)=>{
+  b.querySelector("#tr").onclick=()=>{close();pickPhoto()};
+  b.querySelector("#fl").onclick=e=>{const x=e.target.closest("button");if(!x)return;S.coverFilter=x.dataset.f;save();close();render()}})}
 
 let viewDate=null;
 function hoje(){const d=viewDate||today();const k=ds(d);const l=S.log[k]||{};const n=doneCount(k);const isToday=k===ds(today());
- const q=quote();const money=msum("money"),goal=(S.metrics.find(m=>m.id==="money")||{}).goal||1;
+ const q=quote();const mm=money();const mv=mm?mval(mm):null,mp=mm?mpct(mm):null;
  const treino=S.habits.find(h=>/treino/i.test(h.name));
  const wd=d.getDay();const fixed=S.habits.filter(h=>h.freq==="daily"||(h.freq==="days"&&(h.days||[]).includes(wd))),flex=S.habits.filter(h=>h.freq==="weekly");
  const shown=fixed.length+flex.length;
@@ -257,12 +297,15 @@ function hoje(){const d=viewDate||today();const k=ds(d);const l=S.log[k]||{};con
    ${chromeStar(34,14,"right:-8px;top:-14px")}
   </div>
   <div class="tile" style="background:var(--hot);color:#fff6e8" id="addMoney">
-   <div class="eyebrow" style="opacity:.9;color:#fff6e8">caixinha · toque +</div>
-   <div class="serif" style="font-size:36px;margin-top:10px;color:var(--yellow)">${fmtMoney(money)}</div>
-   <div style="font:400 12px 'DM Sans';opacity:.75">de R$ ${fmtMoney(goal)} · ${Math.round(money/goal*100)}%</div>
+   <div class="eyebrow" style="opacity:.9;color:#fff6e8">caixinha · ${mm&&mm.kind==="balance"?"atualizar":"toque +"}</div>
+   <div class="serif" style="font-size:36px;margin-top:10px;color:var(--yellow)">${mv!=null?fmtMoney(mv):"–"}</div>
+   <div style="font:400 12px 'DM Sans';opacity:.8">${mm&&mm.goal!=null?(mm.kind==="balance"&&mm.start!=null?`${fmtMoney(mm.start)} → ${fmtMoney(mm.goal)} · ${mp}%`:`meta ${fmtMoney(mm.goal)} · ${mp}%`):"toque pra definir"}</div>
   </div>
  </div>
+ ${needCheck()?`<div class="card" id="bigQ" style="margin-top:16px;display:flex;align-items:center;gap:12px;background:var(--aqua);color:#10302c"><span class="serif" style="font-size:28px">✈</span><span style="flex:1;font:500 14px 'DM Sans'">Check-in do mês: o quanto você se sente pronta pra marcar a Ásia?</span><span class="serif" style="font-size:22px">→</span></div>`:""}
+ ${backupDue()?`<div class="card" id="bkQ" style="margin-top:12px;display:flex;align-items:center;gap:12px;border:1.5px dashed var(--ink);background:transparent;box-shadow:none"><span style="flex:1;font:500 14px 'DM Sans'">${S.lastBackup?`Seu último backup foi há ${Math.round((today()-parse(S.lastBackup))/864e5)} dias.`:"Você ainda não fez nenhum backup."} Leva 10 segundos.</span><span class="chip" style="white-space:nowrap">fazer agora</span></div>`:""}
  <div style="margin:22px 4px 0"><div class="serif" style="font-size:19px;font-style:italic;line-height:1.25">"${esc(q.t)}"</div><div class="eyebrow" style="margin-top:6px">frase do dia · ${esc(q.l)}</div></div>`;
+ const bq=$("#bigQ");if(bq)bq.onclick=bigSheet;const kq=$("#bkQ");if(kq)kq.onclick=exportBackup;
  $("#habits").onclick=e=>{const r=e.target.closest(".row");if(!r)return;const L=dayLog(k);const was=isGood(k);L[r.dataset.h]=!L[r.dataset.h];if(!L[r.dataset.h])delete L[r.dataset.h];save();hoje();paintLace();
   const c=document.querySelector(`[data-h="${r.dataset.h}"] .ck`);c&&c.classList.add("pop");if(!was&&isGood(k))toast("✦ dia bom! +1 passo na montanha")};
  $("#prevD").onclick=()=>{const x=new Date(d);x.setDate(x.getDate()-1);viewDate=x;hoje();paintLace()};
@@ -271,20 +314,60 @@ function hoje(){const d=viewDate||today();const k=ds(d);const l=S.log[k]||{};con
 }
 
 function addEntry(id){const m=S.metrics.find(x=>x.id===id);if(!m)return;
+ if(m.kind==="balance"&&(m.start==null||m.goal==null))return balanceSetup(m);
  sheet(`<div class="script" style="font-size:44px;color:var(--blue)">${esc(m.name.toLowerCase())}</div>
-  <label class="f">${m.kind==="sum"?"quanto entrou":"medida de hoje"} (${esc(m.unit)})</label><input id="v" type="number" inputmode="decimal" step="any" autofocus>
+  ${m.kind==="balance"?`<div class="small">Começou em ${esc(m.unit)} ${fmtMoney(m.start)} · meta ${esc(m.unit)} ${fmtMoney(m.goal)}. Anote quanto tem hoje no total.</div>`:""}
+  <label class="f">${m.kind==="sum"?"quanto entrou":m.kind==="balance"?"quanto tem hoje":"medida de hoje"} (${esc(m.unit)})</label><input id="v" type="number" inputmode="decimal" step="any" autofocus>
   <label class="f">data</label><input id="dt" type="date" value="${ds(today())}">
   <button class="btn" id="ok" style="margin-top:18px"><span>salvar</span><span class="serif">✓</span></button>`,
  (box,close)=>{box.querySelector("#ok").onclick=()=>{const v=parseFloat(box.querySelector("#v").value.replace(",","."));if(isNaN(v))return toast("Digite um número");m.entries.push({d:box.querySelector("#dt").value,v});m.entries.sort((a,b)=>a.d<b.d?-1:1);save();close();render();toast("Anotado ✦")}})}
 
-function montanha(){const t=today();const g=goodDays();const di=t<START?0:Math.min(365,dayIndex(t));const cc=curCamp();
+function balanceSetup(m){sheet(`<div class="script" style="font-size:44px;color:var(--blue)">${esc(m.name.toLowerCase())}</div>
+ <div class="small">Funciona como saldo: você diz de quanto parte e aonde quer chegar, e de vez em quando atualiza quanto tem.</div>
+ <label class="f">quanto você tem hoje (${esc(m.unit)})</label><input id="s0" type="number" inputmode="decimal" step="any" value="${m.start??""}">
+ <label class="f">aonde quer chegar (${esc(m.unit)})</label><input id="g" type="number" inputmode="decimal" step="any" value="${m.goal??""}">
+ <button class="btn" id="ok" style="margin-top:18px"><span>salvar</span><span class="serif">✓</span></button>`,(b,close)=>{b.querySelector("#ok").onclick=()=>{const s0=parseFloat(b.querySelector("#s0").value),g=parseFloat(b.querySelector("#g").value);if(isNaN(s0)||isNaN(g))return toast("Preencha os dois números");m.start=s0;m.goal=g;save();close();render();toast("Caixinha pronta ✦")}})}
+
+/* ===== a grande meta ===== */
+function bigCard(big){const B=S.big;const last=B.checks[B.checks.length-1];const dl=B.decideBy?Math.ceil((parse(B.decideBy)-today())/864e5):null;
+ return `<div class="card" id="bigC" style="background:${ZEBRA} 0 0/220px;padding:9px;margin-top:${big?14:16}px"><div style="background:var(--card);border-radius:12px;padding:14px">
+  <div style="display:flex;justify-content:space-between;align-items:baseline"><span class="eyebrow">a grande meta ✈</span><span class="eyebrow">${esc(B.sub||"")}</span></div>
+  <div class="script" style="font-size:${big?36:30}px;color:var(--blue);line-height:1.05;margin-top:4px">${esc(B.title)}</div>
+  ${B.booked?`<div style="font:600 15px 'DM Sans';margin-top:8px;color:var(--red)">passagem marcada ✦✦✦ agora é só curtir a subida</div>`:`
+  <div style="display:flex;align-items:center;gap:10px;margin-top:10px"><span class="small" style="width:74px;color:var(--ink)">termômetro</span>
+   <div style="flex:1;display:grid;grid-template-columns:repeat(10,1fr);gap:3px">${Array.from({length:10},(_,i)=>`<i style="height:10px;border-radius:3px;background:${last&&i<last.v?(i<4?"#f7a8c4":i<7?"var(--hot)":"var(--red)"):"#e9e2d4"}"></i>`).join("")}</div>
+   <span class="serif" style="font-size:20px;width:34px;text-align:right">${last?last.v:"–"}</span></div>
+  <div class="small" style="margin-top:6px">${last?`último check-in ${last.d.split("-").reverse().slice(0,2).join("/")}`:"faça o primeiro check-in"}${dl!=null?` · decidir destino e data ${dl>=0?`até ${B.decideBy.split("-").reverse().slice(0,2).join("/")} (faltam ${dl} dias)`:"já passou do prazo: hora de decidir"}`:""}</div>`}
+ </div></div>`}
+function needCheck(){const B=S.big;if(B.booked)return false;const l=B.checks[B.checks.length-1];const t=today();return !l||l.d.slice(0,7)!==ds(t).slice(0,7)}
+function bigSheet(){const B=S.big;const last=B.checks[B.checks.length-1];let v=last?last.v:5;
+ sheet(`<div class="script" style="font-size:44px;color:var(--blue)">a grande meta</div>
+ <div style="font:600 16px 'DM Sans';margin-top:2px">De 1 a 10, o quanto você se sente pronta pra marcar a viagem hoje?</div>
+ <div class="small" style="margin-top:4px">Uma vez por mês tá ótimo. Não é sobre o peso: é como você se sente.</div>
+ <div id="sc" style="display:grid;grid-template-columns:repeat(10,1fr);gap:5px;margin-top:14px">${Array.from({length:10},(_,i)=>`<button class="chip" data-v="${i+1}" style="padding:9px 0;text-align:center">${i+1}</button>`).join("")}</div>
+ <label class="f">o que tá pesando ou ajudando (opcional)</label><input id="nt" placeholder="ex: treinei 4x essa semana e me senti forte">
+ <button class="btn" id="ok" style="margin-top:16px"><span>salvar check-in</span><span class="serif">✓</span></button>
+ ${B.checks.length>1?`<label class="f" style="margin-top:18px">evolução</label>${spark(B.checks)}`:""}
+ ${B.checks.length?`<div class="card" style="padding:2px 14px;margin-top:8px;max-height:160px;overflow:auto">${B.checks.slice().reverse().map(c=>`<div class="row"><span class="l" style="flex:1;font-size:13px">${c.d.split("-").reverse().slice(0,2).join("/")}${c.n?` · ${esc(c.n)}`:""}</span><small>${c.v}/10</small></div>`).join("")}</div>`:""}
+ <button class="chip" id="bk" style="margin-top:16px;width:100%">${B.booked?"desmarcar: ainda não comprei":"✈ marquei a passagem!"}</button>
+ <label class="f" style="margin-top:18px">editar a meta</label><input id="ti" value="${esc(B.title)}"><label class="f">destinos</label><input id="sb" value="${esc(B.sub||"")}">
+ <label class="f">decidir destino e data até</label><input id="db" type="date" value="${B.decideBy||""}">`,(b,close)=>{
+  const paint=()=>b.querySelectorAll("#sc button").forEach(x=>x.classList.toggle("on",+x.dataset.v===v));paint();
+  b.querySelector("#sc").onclick=e=>{const x=e.target.closest("button");if(!x)return;v=+x.dataset.v;paint()};
+  const meta=()=>{B.title=b.querySelector("#ti").value.trim()||B.title;B.sub=b.querySelector("#sb").value.trim();B.decideBy=b.querySelector("#db").value||null};
+  b.querySelector("#ok").onclick=()=>{meta();const k=ds(today());B.checks=B.checks.filter(c=>c.d!==k);B.checks.push({d:k,v,n:b.querySelector("#nt").value.trim()});save();close();render();toast(v>=8?"Tá chegando a hora ✈":"Check-in salvo ✦")};
+  b.querySelector("#bk").onclick=()=>{meta();B.booked=!B.booked;save();close();render();if(B.booked)toast("AAAAA ✈✦✦✦")};
+  ["#ti","#sb","#db"].forEach(q=>b.querySelector(q).onchange=()=>{meta();save()})})}
+
+let selCamp=null;
+function montanha(){const t=today();const g=goodDays();const di=t<START?0:Math.min(365,dayIndex(t));const cc=curCamp();const sc=selCamp??cc;const top=S.summit||250;
  const W=340,H=440;
  const trail="M40 420 C120 400 230 392 250 352 C270 312 90 322 80 282 C70 242 220 242 230 202 C238 168 130 172 140 137 C148 107 175 82 170 34";
- const camp=S.camps[cc]||{milestones:[]};const md=camp.milestones.filter(x=>x.d).length;
+ const camp=S.camps[sc]||{milestones:[]};const md=camp.milestones.filter(x=>x.d).length;
  $("#view").innerHTML=`
  <div class="eyebrow">sua montanha · ${YEAR}</div>
  <div style="display:flex;align-items:baseline;gap:10px;margin-top:6px"><span class="serif" style="font-size:56px">${g}</span><span class="script" style="font-size:36px;color:var(--blue)">passos dados</span></div>
- <div class="small">${t<START?"a subida começa em 1º de janeiro":`${g} dias bons em ${di} dias do ano`}</div>
+ <div class="small">${t<START?`a subida começa em 1º de janeiro · cada dia bom é um passo, ${top} passos até o topo`:`${g} dias bons em ${di} dias do ano · faltam ${Math.max(0,top-g)} pro topo`}</div>
  <div style="position:relative;margin:8px -20px 0;aspect-ratio:${W}/${H};background:linear-gradient(180deg,rgba(246,239,228,0) 0%,#f3e3e1 45%,#e9e4f2 100%)">
  <svg id="mt" viewBox="0 0 ${W} ${H}" width="100%" height="100%" preserveAspectRatio="xMidYMax meet">
   <defs><filter id="zf"><feTurbulence type="fractalNoise" baseFrequency="0.016 0.04" numOctaves="2" seed="4"/><feDisplacementMap in="SourceGraphic" scale="50"/></filter><pattern id="zb" width="420" height="300" patternUnits="userSpaceOnUse"><rect width="420" height="300" fill="#efe9dc"/><g filter="url(#zf)">${zebraPaths()}</g></pattern>
@@ -303,20 +386,24 @@ function montanha(){const t=today();const g=goodDays();const di=t<START?0:Math.m
   <text x="212" y="8" font-family="Courier Prime" font-size="11" fill="#1c1a17">topo: Ásia ✈</text>
   <g id="you"></g>
  </svg></div>
+ ${bigCard(true)}
  ${anoBolinhas()}
- <div class="card" style="margin-top:12px">
-  <div class="eyebrow">acampamento ${cc+1} · ${esc(camp.months||"")}</div>
+ <div class="card" style="margin-top:12px" id="campC">
+  <div style="display:flex;justify-content:space-between;align-items:baseline"><span class="eyebrow">acampamento ${sc+1} · ${esc(camp.months||"")} · ${sc===cc?"agora":sc>cc?"próximo":"passou"}</span><span class="eyebrow" id="edC" style="color:var(--blue)">editar</span></div>
   <div style="font:600 17px 'DM Sans';margin-top:4px">${esc(camp.title||"")}</div>
   <div style="height:5px;border-radius:5px;background:var(--line);margin:10px 0 4px"><div style="width:${camp.milestones.length?md/camp.milestones.length*100:0}%;height:100%;border-radius:5px;background:var(--blue)"></div></div>
   <div class="small">${md} de ${camp.milestones.length} marcos</div>
   <div id="ms" style="margin-top:6px">${camp.milestones.map(m=>`<div class="row ${m.d?'done':''}" data-m="${m.id}"><span class="ck ${m.d?'on':''}"></span><span class="l">${esc(m.t)}</span></div>`).join("")}</div>
  </div>
  <h2 class="sec">todos os acampamentos</h2>
- ${S.camps.map((c,i)=>`<div class="row" style="${i===cc?'':'opacity:.75'}"><span class="serif" style="font-size:22px;width:26px">${i+1}</span><span class="l" style="flex:1">${esc(c.title)}</span><small>${esc(c.months)} · ${c.milestones.filter(x=>x.d).length}/${c.milestones.length}</small></div>`).join("")}`;
+ <div class="small" style="margin:-4px 0 6px">toque num acampamento pra ver os passos dele</div>
+ <div class="card" style="padding:4px 16px" id="campL">${S.camps.map((c,i)=>`<div class="row" data-ci="${i}" style="${i===sc?'':'opacity:.7'}"><span class="serif" style="font-size:22px;width:26px;color:${i===sc?'var(--red)':'inherit'}">${i+1}</span><span class="l" style="flex:1">${esc(c.title)}${i===cc?' <span class="small">· agora</span>':''}</span><small>${esc(c.months)} · ${c.milestones.filter(x=>x.d).length}/${c.milestones.length} ›</small></div>`).join("")}</div>`;
+ $("#campL").onclick=e=>{const r=e.target.closest("[data-ci]");if(!r)return;selCamp=+r.dataset.ci;montanha();requestAnimationFrame(()=>$("#campC").scrollIntoView({behavior:"smooth",block:"center"}))};
+ $("#edC").onclick=()=>editCamp(camp);$("#bigC").onclick=bigSheet;
  // posiciona
- const p=$("#trail");const L=p.getTotalLength();const frac=Math.min(1,g/365);
+ const p=$("#trail");const L=p.getTotalLength();const frac=Math.min(1,g/top);
  const dn=$("#done");dn.setAttribute("stroke-dasharray",`${L*frac} ${L}`);
- const cg=$("#camps");[.25,.5,.75].forEach((f,i)=>{const pt=p.getPointAtLength(L*f);const reached=frac>=f;cg.insertAdjacentHTML("beforeend",`<circle cx="${pt.x}" cy="${pt.y}" r="6" fill="${reached?'#ef2b22':'#1c1a17'}" stroke="#f3ede2" stroke-width="2"/><text x="${pt.x+(pt.x>170?-62:12)}" y="${pt.y-10}">acamp. ${i+1}</text>`)});
+ const cg=$("#camps");[.25,.5,.75].forEach((f,i)=>{const pt=p.getPointAtLength(L*f);const reached=frac>=f;cg.insertAdjacentHTML("beforeend",`<circle cx="${pt.x}" cy="${pt.y}" r="6" fill="${reached?'#ef2b22':'#1c1a17'}" stroke="#f3ede2" stroke-width="2"/>${Math.abs(frac-f)<.06?"":`<text x="${pt.x+(pt.x>170?-62:12)}" y="${pt.y-10}">acamp. ${i+1}</text>`}`)});
  const yp=p.getPointAtLength(L*frac);
  $("#you").innerHTML=`<g transform="translate(${yp.x-16},${yp.y-17})">${chromeStar(32).replace("<svg class='star' style='","<svg width='32' height='32' style='")}</g><rect x="${Math.min(W-118,Math.max(8,yp.x-55))}" y="${yp.y-46}" width="110" height="24" rx="12" fill="#ef2b22" stroke="#f3ede2" stroke-width="1.5"/><text x="${Math.min(W-118,Math.max(8,yp.x-55))+55}" y="${yp.y-30}" text-anchor="middle" font-family="DM Sans" font-weight="600" font-size="11" fill="#f3ede2">você · ${g} passos</text>`;
  $("#bolas").onclick=e=>{const b=e.target.closest(".bd[data-d]");if(!b||b.classList.contains("fut"))return;viewDate=parse(b.dataset.d);go("hoje")};
@@ -347,19 +434,63 @@ function anoBolinhas(){const t=today();const pre=t<START;const mon=[];
  </div></div>`}
 
 function spark(es){if(es.length<2)return"";const v=es.map(e=>e.v);const mn=Math.min(...v),mx=Math.max(...v),r=mx-mn||1;const pts=v.map((x,i)=>`${i/(v.length-1)*300},${32-(x-mn)/r*28}`).join(" ");return `<svg class="spark" viewBox="0 0 300 36" preserveAspectRatio="none"><polyline points="${pts}" fill="none" stroke="#1f3fd1" stroke-width="2.5" vector-effect="non-scaling-stroke"/></svg>`}
+/* ===== caderno: to-dos gerais e devaneios ===== */
+let showDone=false;
+const NOTE_TINTS=["#fde1ea","#d9f3ee","#e2e7fb","#f8f1c4"];
+function caderno(){const N=S.notes;N.pages=N.pages.filter(p=>(p.title||"").trim()||(p.body||"").trim());const open=N.todos.filter(x=>!x.d),done=N.todos.filter(x=>x.d);
+ const pages=N.pages.slice().sort((a,b)=>b.at-a.at);
+ $("#view").innerHTML=`
+ <div class="eyebrow">caderno</div>
+ <div class="script" style="font-size:60px;color:var(--blue);margin-top:4px">cabeça leve</div>
+ <h2 class="sec" style="margin-top:14px">pra fazer · ${open.length}</h2>
+ <div class="card paper" style="padding:10px 16px 8px 34px">
+  <form id="tf" style="display:flex;gap:8px;align-items:center;border-bottom:1px solid #d9e1f5;padding-bottom:8px"><input id="tn" placeholder="+ anotar algo pra fazer" autocomplete="off" style="border:none;background:transparent;padding:8px 0;flex:1"><button class="chip" style="padding:6px 12px">ok</button></form>
+  <div id="tl">${open.map(x=>`<div class="row" data-t="${x.id}"><span class="ck"></span><span class="l" style="flex:1">${esc(x.t)}</span></div>`).join("")||`<div class="small" style="padding:12px 0">Nada pendente. Que paz.</div>`}</div>
+  ${done.length?`<div class="small" id="sd" style="padding:10px 0 4px;color:var(--blue)">${showDone?"esconder":"ver"} feitos (${done.length})</div>${showDone?`<div id="dl">${done.map(x=>`<div class="row done" data-t="${x.id}"><span class="ck on"></span><span class="l" style="flex:1">${esc(x.t)}</span></div>`).join("")}</div><div class="small" id="cl" style="padding:6px 0;color:var(--red)">limpar feitos</div>`:""}`:""}
+ </div>
+ <div style="display:flex;justify-content:space-between;align-items:baseline;margin:26px 0 10px"><h2 class="sec" style="margin:0">devaneios</h2><button class="chip" id="np">+ página nova</button></div>
+ ${pages.length?`<div class="grid2">${pages.map((pg,i)=>`<div class="card" data-p="${pg.id}" style="background:${NOTE_TINTS[i%4]};min-height:120px;padding:14px;transform:rotate(${[-1,.8,.5,-.6][i%4]}deg)">
+  <div class="eyebrow" style="font-size:10px">${new Date(pg.at).toLocaleDateString("pt-BR",{day:"2-digit",month:"short"})}</div>
+  <div style="font:600 15px 'DM Sans';margin-top:4px;line-height:1.25">${esc(pg.title||"sem título")}</div>
+  <div style="font:400 12.5px/1.4 'DM Sans';color:#4a453e;margin-top:4px;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden">${esc(pg.body||"")}</div></div>`).join("")}</div>`:`<div class="card" style="text-align:center;padding:22px"><div class="script" style="font-size:34px;color:var(--hot)">pensa alto aqui</div><div class="small" style="margin-top:4px">ideias, listas soltas, devaneios, o que for</div></div>`}`;
+ $("#tf").onsubmit=e=>{e.preventDefault();const v=$("#tn").value.trim();if(!v)return;N.todos.unshift({id:uid(),t:v,d:false,at:Date.now()});save();caderno();$("#tn").focus()};
+ const tog=e=>{const r=e.target.closest("[data-t]");if(!r)return;const x=N.todos.find(y=>y.id===r.dataset.t);if(e.target.closest(".ck")){x.d=!x.d;x.doneAt=Date.now();save();caderno();if(x.d)toast("Feito ✦")}else todoSheet(x)};
+ $("#tl").onclick=tog;const dl=$("#dl");if(dl)dl.onclick=tog;
+ const sd=$("#sd");if(sd)sd.onclick=()=>{showDone=!showDone;caderno()};
+ const cl=$("#cl");if(cl)cl.onclick=()=>{N.todos=N.todos.filter(x=>!x.d);save();caderno()};
+ $("#np").onclick=()=>{const pg={id:uid(),title:"",body:"",at:Date.now()};N.pages.push(pg);save();pageSheet(pg,true)};
+ document.querySelectorAll("[data-p]").forEach(el=>el.onclick=()=>pageSheet(N.pages.find(x=>x.id===el.dataset.p)));
+}
+function todoSheet(x){sheet(`<label class="f">editar</label><textarea id="t" rows="3">${esc(x.t)}</textarea>
+ <button class="btn" id="ok" style="margin-top:14px"><span>salvar</span><span class="serif">✓</span></button>
+ <div style="text-align:center;margin-top:12px"><button class="del" id="rm">apagar</button></div>`,(b,close)=>{
+  b.querySelector("#ok").onclick=()=>{const v=b.querySelector("#t").value.trim();if(v)x.t=v;save();close();caderno()};
+  b.querySelector("#rm").onclick=()=>{S.notes.todos=S.notes.todos.filter(y=>y!==x);save();close();caderno()}})}
+function pageSheet(pg,isNew){const sh=sheet(`<input id="ti" value="${esc(pg.title)}" placeholder="título" style="font:600 20px 'DM Sans';border:none;background:transparent;padding:4px 0">
+ <textarea id="bd" rows="14" placeholder="escreve aqui…" style="margin-top:8px;line-height:1.5;background:var(--card)">${esc(pg.body)}</textarea>
+ <div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px"><span class="small">salva sozinho</span><button class="chip" id="ok">fechar</button></div>
+ <div style="text-align:center;margin-top:10px"><button class="del" id="rm">apagar página</button></div>`,(b,close)=>{
+  const upd=()=>{pg.title=b.querySelector("#ti").value;pg.body=b.querySelector("#bd").value;pg.at=Date.now();save()};
+  b.querySelector("#ti").oninput=upd;b.querySelector("#bd").oninput=upd;
+  const fin=()=>{if(!pg.title.trim()&&!pg.body.trim())S.notes.pages=S.notes.pages.filter(y=>y!==pg);save();close();caderno()};
+  b.querySelector("#ok").onclick=fin;
+  b.querySelector("#rm").onclick=()=>{S.notes.pages=S.notes.pages.filter(y=>y!==pg);save();close();caderno()};
+  if(isNew)setTimeout(()=>b.querySelector("#ti").focus(),50)});sh.onclose=()=>caderno()}
+
 function registros(){
- const sums=S.metrics.filter(m=>m.kind==="sum"),lasts=S.metrics.filter(m=>m.kind!=="sum");
+ const sums=S.metrics.filter(m=>m.kind==="sum"||m.kind==="balance"),lasts=S.metrics.filter(m=>m.kind==="last");
  const of=S.outfit;const ost=of.history.length?of.history[of.history.length-1].s:null;
  $("#view").innerHTML=`
  <div class="eyebrow">registros</div>
  <div class="script" style="font-size:60px;color:var(--blue);margin-top:4px">os números</div>
- <div class="grid2" style="margin-top:10px">${sums.map((m,i)=>{const s=m.entries.reduce((a,e)=>a+e.v,0);return `<div class="tile" data-add="${m.id}" style="background:${[`var(--hot);color:#fff6e8`,`var(--aqua);color:#10302c`,`var(--blue);color:#f3ede2`][i%3]}">
-  <div class="eyebrow" style="color:inherit;opacity:.85">${esc(m.name)} · +</div>
+ <div class="grid2" style="margin-top:10px">${sums.map((m,i)=>{const s=mval(m)??0;const pc=mpct(m);return `<div class="tile" data-add="${m.id}" style="background:${[`var(--hot);color:#fff6e8`,`var(--aqua);color:#10302c`,`var(--blue);color:#f3ede2`][i%3]}">
+  <div class="eyebrow" style="color:inherit;opacity:.85">${esc(m.name)} · ${m.kind==="balance"?"atualizar":"+"}</div>
   <div class="serif" style="font-size:34px;margin-top:10px;${i%3===0?'color:var(--yellow)':''}">${m.unit==="R$"?fmtMoney(s):s.toLocaleString("pt-BR")}${m.unit!=="R$"?`<span style="font-size:18px"> ${esc(m.unit)}</span>`:""}</div>
-  <div style="font:400 12px 'DM Sans';opacity:.8">${m.goal?`meta ${m.unit==="R$"?"R$ "+fmtMoney(m.goal):m.goal+" "+m.unit} · ${Math.round(s/m.goal*100)}%`:""}</div></div>`}).join("")}</div>
+  <div style="font:400 12px 'DM Sans';opacity:.8">${m.goal!=null?`${m.kind==="balance"&&m.start!=null?(m.unit==="R$"?fmtMoney(m.start):m.start)+" → ":"meta "}${m.unit==="R$"?fmtMoney(m.goal):m.goal+" "+m.unit} · ${pc}%`:"toque pra definir"}</div></div>`}).join("")}</div>
  <h2 class="sec">corpo</h2>
  <div class="card" style="padding:6px 16px">${lasts.map(m=>{const v=mlast(m);const f=m.entries[0]?m.entries[0].v:null;const dl=v!=null&&f!=null?v-f:null;
-  return `<div style="padding:12px 0;border-bottom:1px dashed var(--line)" data-add="${m.id}"><div style="display:flex;align-items:baseline;justify-content:space-between"><span style="font:500 15px 'DM Sans'">${esc(m.name)}</span><span><span class="serif" style="font-size:24px">${v!=null?v.toLocaleString("pt-BR"):"—"}</span> <span class="small">${esc(m.unit)}${dl?` · ${dl>0?"+":""}${dl.toLocaleString("pt-BR",{maximumFractionDigits:1})} desde o início`:""}</span></span></div>${spark(m.entries)}<div class="small" style="margin-top:2px">toque pra anotar${m.goal?` · meta ${m.goal} ${esc(m.unit)}`:""}</div></div>`}).join("")}</div>
+  return `<div style="padding:12px 0;border-bottom:1px dashed var(--line)" data-add="${m.id}"><div style="display:flex;align-items:baseline;justify-content:space-between"><span style="font:500 15px 'DM Sans'">${esc(m.name)}</span><span><span class="serif" style="font-size:24px">${v!=null?v.toLocaleString("pt-BR"):"—"}</span> <span class="small">${esc(m.unit)}${dl?` · ${dl>0?"+":""}${dl.toLocaleString("pt-BR",{maximumFractionDigits:1})} desde o início`:""}</span></span></div>${spark(m.entries)}<div class="small" style="margin-top:2px">toque pra anotar${m.goal?` · meta ${m.goal} ${esc(m.unit)}`:""}</div></div>`}).join("")}
+  <div class="row" id="bph" style="border:none"><span style="font:500 15px 'DM Sans';flex:1">Fotos de evolução</span><small>${S.bodyPhotos.length?S.bodyPhotos.length+" fotos":"só você vê"} ›</small></div></div>
 
  <h2 class="sec">academia · cargas</h2>
  <div class="card" style="background:${MOSAIC} 0 0/160px;padding:9px"><div style="background:var(--card);border-radius:12px;padding:4px 14px">
@@ -376,9 +507,25 @@ function registros(){
  </div></div>`;
  document.querySelectorAll("[data-add]").forEach(e=>e.onclick=()=>addEntry(e.dataset.add));
  document.querySelectorAll("[data-gx]").forEach(e=>e.onclick=()=>gymSheet(S.gym.find(x=>x.id===e.dataset.gx)));
- $("#newG").onclick=()=>gymSheet(null);
+ $("#newG").onclick=()=>gymSheet(null);$("#bph").onclick=bodyPhotos;
  $("#outfit").onclick=e=>{const b=e.target.closest("button");if(!b)return;of.history.push({d:ds(today()),s:b.dataset.s});save();registros();toast(b.dataset.s==="serviu!"?"AAAA serviu ✦✦✦":"Anotado")};
 }
+
+/* ===== fotos de evolução (ficam escondidas aqui) ===== */
+const fmtD=d=>d.split("-").reverse().join("/");
+function bodyPhotos(){const L=S.bodyPhotos.slice().sort((a,b)=>a.d<b.d?-1:1);const f=L[0],l=L[L.length-1];
+ sheet(`<div class="script" style="font-size:44px;color:var(--blue)">evolução</div>
+ <div class="small">Uma foto por mês, mesma roupa, mesma luz, mesmo lugar. Fica só aqui, no seu celular.</div>
+ ${L.length>1?`<label class="f">primeira × mais recente</label><div class="grid2">${[f,l].map(x=>`<div data-v="${x.id}"><div style="aspect-ratio:3/4;border-radius:12px;background:url(${PH[x.id]||""}) center/cover #e9e2d4"></div><div class="small" style="text-align:center;margin-top:4px">${fmtD(x.d)}</div></div>`).join("")}</div>`:""}
+ <label class="f">data da foto</label><input id="dt" type="date" value="${ds(new Date())}">
+ <button class="btn" id="add" style="margin-top:10px"><span>+ adicionar foto</span><span class="serif">→</span></button>
+ ${L.length?`<label class="f" style="margin-top:18px">todas (${L.length})</label><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px">${L.slice().reverse().map(x=>`<div data-v="${x.id}"><div style="aspect-ratio:3/4;border-radius:8px;background:url(${PH[x.id]||""}) center/cover #e9e2d4"></div><div class="small" style="text-align:center;font-size:10.5px">${fmtD(x.d).slice(0,5)}/${x.d.slice(2,4)}</div></div>`).join("")}</div>`:""}`,(b,close)=>{
+  b.querySelector("#add").onclick=()=>{const d=b.querySelector("#dt").value||ds(new Date());pickFile("image/*",async file=>{try{const data=await shrink(file,1200);const id="body-"+uid();if(await storePhoto(id,data)){S.bodyPhotos.push({id,d});save();close();registros();bodyPhotos();toast("Foto guardada ✦")}}catch(e){toast("Não consegui abrir essa foto. Tenta outra")}})};
+  b.querySelectorAll("[data-v]").forEach(el=>el.onclick=()=>{const x=S.bodyPhotos.find(y=>y.id===el.dataset.v);close();photoView(x)})})}
+function photoView(x){sheet(`<div class="eyebrow">${fmtD(x.d)}</div><img src="${PH[x.id]||""}" style="width:100%;border-radius:14px;margin-top:8px;display:block">
+ <div style="display:flex;justify-content:space-between;margin-top:12px"><button class="chip" id="bk">‹ voltar</button><button class="del" id="rm">apagar foto</button></div>`,(b,close)=>{
+  b.querySelector("#bk").onclick=()=>{close();bodyPhotos()};
+  b.querySelector("#rm").onclick=async()=>{S.bodyPhotos=S.bodyPhotos.filter(y=>y!==x);delete PH[x.id];try{await IDB.del("photos",x.id)}catch(e){}save();close();registros();bodyPhotos()}})}
 
 function gymSheet(x){const n=!x;x=x||{id:uid(),name:"",entries:[]};const last=x.entries[x.entries.length-1]||{};
  sheet(`<div class="script" style="font-size:44px;color:var(--blue)">${n?"novo aparelho":esc(x.name.toLowerCase())}</div>
@@ -406,36 +553,52 @@ function ajustes(){
   <div class="row" id="newH" style="color:var(--blue)">+ novo hábito</div></div>
  <label class="f">quantos hábitos fazem um "dia bom" (um passo na montanha)</label>
  <input id="minH" type="number" min="1" value="${S.minHabits}">
+ <label class="f">quantos dias bons até o topo da montanha</label>
+ <input id="sum" type="number" min="30" max="365" value="${S.summit||250}">
+ <div class="small" style="margin-top:6px">250 ≈ 5 dias bons por semana. 365 seria não falhar nunca, e isso não é meta, é castigo.</div>
+ <h2 class="sec">a grande meta</h2>
+ <div class="card" style="padding:4px 16px"><div class="row" id="bigE"><span class="l" style="flex:1">${esc(S.big.title)}</span><small>editar ›</small></div></div>
  <h2 class="sec">acampamentos e marcos</h2>
  <div class="card" style="padding:4px 16px">${S.camps.map((c,i)=>`<div class="row" data-ec="${c.id}"><span class="serif" style="font-size:20px;width:22px">${i+1}</span><span class="l" style="flex:1">${esc(c.title)}</span><small>${c.milestones.length} marcos ›</small></div>`).join("")}</div>
  <h2 class="sec">metas dos números</h2>
- <div class="card" style="padding:4px 16px">${S.metrics.map(m=>`<div class="row" data-em="${m.id}"><span class="l" style="flex:1">${esc(m.name)}</span><small>${m.goal!=null?`meta ${m.goal} ${esc(m.unit)}`:"sem meta"} ›</small></div>`).join("")}
+ <div class="card" style="padding:4px 16px">${S.metrics.map(m=>`<div class="row" data-em="${m.id}"><span class="l" style="flex:1">${esc(m.name)}</span><small>${m.kind==="balance"?(m.goal!=null?`${fmtMoney(m.start??0)} → ${fmtMoney(m.goal)}`:"definir"):m.goal!=null?`meta ${m.goal} ${esc(m.unit)}`:"sem meta"} ›</small></div>`).join("")}
   <div class="row" id="newM" style="color:var(--blue)">+ novo número pra acompanhar</div></div>
  <h2 class="sec">capa</h2>
- <div class="card" style="padding:4px 16px"><div class="row" id="ph"><span class="l" style="flex:1">Foto da polaroid</span><small>${S.photo?"trocar":"escolher"} ›</small></div>
+ <div class="card" style="padding:4px 16px"><div class="row" id="ph"><span class="l" style="flex:1">Foto da polaroid</span><small>${PH.cover?"trocar":"escolher"} ›</small></div>
   <div class="row"><span class="l" style="flex:none">Legenda</span><input id="cap" value="${esc(S.photoCaption||"eu & as meninas")}" style="border:none;text-align:right;padding:6px 0;background:transparent"></div>
   <div class="row"><span class="l" style="flex:none">Seu nome</span><input id="nm" value="${esc(S.name)}" style="border:none;text-align:right;padding:6px 0;background:transparent"></div></div>
  <h2 class="sec">frases do dia (uma por linha · "frase | idioma")</h2>
  <textarea id="qs" rows="7">${esc(S.quotes.map(q=>q.t+" | "+q.l).join("\n"))}</textarea>
  <h2 class="sec">backup</h2>
- <div class="small" style="margin-bottom:10px">Tudo fica só neste celular. Faça um backup de vez em quando: se apagar os dados do Safari, perde tudo.</div>
+ <div class="small" style="margin-bottom:10px">Tudo fica guardado neste celular, em dois lugares. Mesmo assim, faça backup toda semana: se trocar de celular ou apagar o app da tela de início, o backup é o que salva. Ele vai com as fotos. Salve em Arquivos → iCloud Drive.</div>
+ <div class="small" style="margin-bottom:10px;color:var(--ink)">último backup: <b>${S.lastBackup?S.lastBackup.split("-").reverse().join("/"):"nunca"}</b></div>
  <div style="display:flex;gap:10px"><button class="chip" id="exp">exportar backup</button><button class="chip" id="imp">importar backup</button></div>
  <div style="margin-top:30px;text-align:center"><button class="del" id="reset">apagar tudo e recomeçar</button></div>
- <div class="small" style="text-align:center;margin-top:10px">Diário de bordo 2027 · v2.1</div>`;
+ <div class="small" style="text-align:center;margin-top:10px">Diário de bordo 2027 · v3</div>`;
  $("#minH").onchange=e=>{S.minHabits=Math.max(1,parseInt(e.target.value)||1);save()};
+ $("#sum").onchange=e=>{S.summit=Math.min(365,Math.max(30,parseInt(e.target.value)||250));save()};$("#bigE").onclick=bigSheet;
  $("#cap").onchange=e=>{S.photoCaption=e.target.value;save()};
  $("#nm").onchange=e=>{S.name=e.target.value;save()};
  $("#qs").onchange=e=>{S.quotes=e.target.value.split("\n").map(x=>x.trim()).filter(Boolean).map(x=>{const[t,l]=x.split("|");return{t:t.trim(),l:(l||"").trim()}});save();toast("Frases salvas")};
- $("#ph").onclick=pickPhoto;
+ $("#ph").onclick=coverSheet;
  document.querySelectorAll("[data-eh]").forEach(e=>e.onclick=()=>editHabit(S.habits.find(h=>h.id===e.dataset.eh)));
  $("#newH").onclick=()=>editHabit(null);
  document.querySelectorAll("[data-ec]").forEach(e=>e.onclick=()=>editCamp(S.camps.find(c=>c.id===e.dataset.ec)));
  document.querySelectorAll("[data-em]").forEach(e=>e.onclick=()=>editMetric(S.metrics.find(m=>m.id===e.dataset.em)));
  $("#newM").onclick=()=>editMetric(null);
- $("#exp").onclick=()=>{const b=new Blob([JSON.stringify(S)],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=`diario2027-backup-${ds(today())}.json`;a.click()};
- $("#imp").onclick=()=>{const i=document.createElement("input");i.type="file";i.accept="application/json,.json";i.onchange=async()=>{try{const d=JSON.parse(await i.files[0].text());if(!d.habits)throw 0;S=d;save();render();toast("Backup restaurado ✦")}catch(e){toast("Arquivo inválido")}};i.click()};
- $("#reset").onclick=()=>sheet(`<div style="font:600 17px 'DM Sans'">Apagar tudo?</div><div class="small" style="margin:8px 0 16px">Hábitos, registros e marcos voltam pro padrão. Não dá pra desfazer, a não ser com um backup.</div><button class="btn" id="y" style="background:var(--red)"><span>apagar tudo</span><span></span></button>`,(b,c)=>{b.querySelector("#y").onclick=()=>{S=defaults();save();c();render()}});
+ $("#exp").onclick=exportBackup;
+ $("#imp").onclick=importBackup;
+ $("#reset").onclick=()=>sheet(`<div style="font:600 17px 'DM Sans'">Apagar tudo?</div><div class="small" style="margin:8px 0 16px">Hábitos, registros e marcos voltam pro padrão. Não dá pra desfazer, a não ser com um backup.</div><button class="btn" id="y" style="background:var(--red)"><span>apagar tudo</span><span></span></button>`,(b,c)=>{b.querySelector("#y").onclick=async()=>{S=defaults();for(const k in PH)delete PH[k];try{const old=await IDB.all("photos");for(const k in old)await IDB.del("photos",k)}catch(e){}save();c();render()}});
 }
+async function exportBackup(){const name=`diario2027-backup-${ds(new Date())}.json`;
+ const blob=new Blob([JSON.stringify({...S,_photos:PH,_v:3})],{type:"application/json"});
+ const done=()=>{S.lastBackup=ds(new Date());save();render();toast("Backup feito ✦ guarde no Arquivos/iCloud")};
+ try{const file=new File([blob],name,{type:"application/json"});if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:name});return done()}}catch(e){if(e&&e.name==="AbortError")return}
+ const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();done()}
+function importBackup(){pickFile("application/json,.json,text/plain",async f=>{try{const d=JSON.parse(await f.text());if(!d.habits)throw 0;
+ sheet(`<div style="font:600 17px 'DM Sans'">Restaurar esse backup?</div><div class="small" style="margin:8px 0 16px">O que está no app agora é trocado pelo backup${d.lastBackup?` de ${d.lastBackup.split("-").reverse().join("/")}`:""}.</div><button class="btn" id="y"><span>restaurar</span><span class="serif">✓</span></button>`,(b,c)=>{b.querySelector("#y").onclick=async()=>{
+  const ph=d._photos||{};delete d._photos;delete d._v;S=d;migrate();for(const k in PH)delete PH[k];try{const old=await IDB.all("photos");for(const k in old)await IDB.del("photos",k)}catch(e){}
+  for(const k in ph)await storePhoto(k,ph[k]);if(S.photo&&S.photo.startsWith("data:")){await storePhoto("cover",S.photo);S.photo="idb:cover"}save();c();render();toast("Backup restaurado ✦")}})}catch(e){toast("Arquivo inválido")}})}
 function editHabit(h){const n=!h;h=h||{id:uid(),name:"",detail:"",freq:"weekly",target:3,days:[]};
  const order=[1,2,3,4,5,6,0];
  sheet(`<div class="script" style="font-size:44px;color:var(--blue)">${n?"novo hábito":"editar"}</div>
@@ -466,17 +629,21 @@ function editCamp(c){sheet(`<div class="script" style="font-size:44px;color:var(
 function editMetric(m){const n=!m;m=m||{id:uid(),name:"",unit:"",kind:"last",goal:null,entries:[]};
  sheet(`<div class="script" style="font-size:44px;color:var(--blue)">${n?"novo número":esc(m.name.toLowerCase())}</div>
  <label class="f">nome</label><input id="n" value="${esc(m.name)}"><label class="f">unidade</label><input id="u" value="${esc(m.unit)}" placeholder="kg, cm, R$, h…">
- <label class="f">tipo</label><div style="display:flex;gap:8px" id="k"><button class="chip ${m.kind==="sum"?'on':''}" data-k="sum">vai somando</button><button class="chip ${m.kind!=="sum"?'on':''}" data-k="last">medida (vale a última)</button></div>
+ <label class="f">tipo</label><div style="display:flex;gap:8px;flex-wrap:wrap" id="k"><button class="chip ${m.kind==="balance"?'on':''}" data-k="balance">saldo (de quanto pra quanto)</button><button class="chip ${m.kind==="sum"?'on':''}" data-k="sum">vai somando</button><button class="chip ${m.kind==="last"?'on':''}" data-k="last">medida</button></div>
+ <div class="small" id="kh" style="margin-top:8px"></div>
+ <div id="sw"><label class="f">começou em</label><input id="s0" type="number" step="any" value="${m.start??""}"></div>
  <label class="f">meta (opcional)</label><input id="g" type="number" step="any" value="${m.goal??""}">
  ${m.entries.length?`<label class="f">registros</label><div class="card" style="padding:4px 14px;max-height:200px;overflow:auto">${m.entries.map((e,i)=>`<div class="row"><span class="l" style="flex:1">${e.d.split("-").reverse().join("/")}</span><small>${e.v.toLocaleString("pt-BR")} ${esc(m.unit)}</small><button class="del" data-i="${i}">×</button></div>`).join("")}</div>`:""}
  <button class="btn" id="ok" style="margin-top:18px"><span>salvar</span><span class="serif">✓</span></button>
  ${n||["money","study"].includes(m.id)?"":`<div style="text-align:center;margin-top:12px"><button class="del" id="rm">remover</button></div>`}`,(b,close)=>{
-  let k=m.kind;b.querySelector("#k").onclick=e=>{const x=e.target.closest("button");if(!x)return;k=x.dataset.k;b.querySelectorAll("#k button").forEach(y=>y.classList.toggle("on",y===x))};
+  let k=m.kind;const KH={balance:"Você anota quanto tem no total de vez em quando. Ex: começou com 50 mil, meta 100 mil.",sum:"Você anota o que entrou e o app soma. Ex: horas de estudo.",last:"Vale a última anotação. Ex: peso, cintura."};
+  const ku=()=>{b.querySelector("#kh").textContent=KH[k];b.querySelector("#sw").style.display=k==="balance"?"":"none"};ku();
+  b.querySelector("#k").onclick=e=>{const x=e.target.closest("button");if(!x)return;k=x.dataset.k;b.querySelectorAll("#k button").forEach(y=>y.classList.toggle("on",y===x));ku()};
   b.querySelectorAll("[data-i]").forEach(x=>x.onclick=()=>{m.entries.splice(+x.dataset.i,1);save();close();editMetric(m)});
-  b.querySelector("#ok").onclick=()=>{const nm=b.querySelector("#n").value.trim();if(!nm)return toast("Dá um nome");const gv=parseFloat(b.querySelector("#g").value);Object.assign(m,{name:nm,unit:b.querySelector("#u").value.trim(),kind:k,goal:isNaN(gv)?null:gv});if(n)S.metrics.push(m);save();close();render()};
+  b.querySelector("#ok").onclick=()=>{const nm=b.querySelector("#n").value.trim();if(!nm)return toast("Dá um nome");const gv=parseFloat(b.querySelector("#g").value);const sv=parseFloat(b.querySelector("#s0").value);Object.assign(m,{name:nm,unit:b.querySelector("#u").value.trim(),kind:k,goal:isNaN(gv)?null:gv,start:k==="balance"&&!isNaN(sv)?sv:(m.start??null)});if(n)S.metrics.push(m);save();close();render()};
   const rm=b.querySelector("#rm");if(rm)rm.onclick=()=>{S.metrics=S.metrics.filter(x=>x!==m);save();close();render()}})}
 
-render();
+boot();
 if("serviceWorker" in navigator&&location.protocol==="https:"){const had=!!navigator.serviceWorker.controller;let done=false;navigator.serviceWorker.addEventListener("controllerchange",()=>{if(had&&!done){done=true;location.reload()}});navigator.serviceWorker.register("sw.js").then(r=>r.update())}
 </script>
 </body>
